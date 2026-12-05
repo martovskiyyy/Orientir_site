@@ -2927,11 +2927,29 @@ async saveAsDraft() {
                 body: JSON.stringify(this.newProperty)
             });
         } else {
-            response = await fetch('/api/properties', {
-                method: 'POST',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify(this.newProperty)
-            });
+            // Отправляем данные напрямую в Supabase
+        console.log('📤 Отправка данных (упрощённый набор):', propertyData);
+        
+        // Добавляем ID риелтора (текущего пользователя)
+        propertyData.realtor_id = this.currentUser ? this.currentUser.id : null;
+
+        const { data, error } = await window.supabaseClient
+            .from('properties')
+            .insert([propertyData])
+            .select();
+
+        if (error) {
+            console.error('❌ Ошибка БД:', error);
+            this.showNotification('Ошибка при сохранении: ' + error.message, 'error');
+            return;
+        }
+
+        // Если успешно — показываем сообщение
+        this.showNotification('Объявление успешно опубликовано!', 'success');
+        
+        // Закрываем модалку и обновляем главную
+        this.closeModal();
+        this.loadMainPage();
         }
         
         const result = await response.json();
