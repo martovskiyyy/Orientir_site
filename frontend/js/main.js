@@ -1547,15 +1547,21 @@ showCadastralModal(serviceType) {
         window.scrollTo({ top: 0, behavior: 'auto' });
         
         try {
-            const response = await fetch(`/api/properties/${propertyId}`);
-            const result = await response.json();
-            
-            if (!result.success) {
+            // 1. Запрашиваем объявление из Supabase по ID
+            const { data: property, error } = await window.supabaseClient
+                .from('properties')
+                .select('*')
+                .eq('id', propertyId)
+                .single();
+
+            // 2. Проверка на ошибку
+            if (error || !property) {
+                console.error('Ошибка загрузки объявления:', error);
                 alert('Объявление не найдено');
                 return;
             }
 
-            const property = result.data;
+            // Дальше всё идет по твоему старому коду
             const isOwner = this.currentUser && 
                 (this.currentUser.id === property.realtor_id || this.currentUser.role === 'admin');
             
@@ -1604,194 +1610,187 @@ showCadastralModal(serviceType) {
                 return 'Есть';
             };
             
-           // Для квартиры
-if (property.property_type === 'apartment') {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.rooms ? `<div class="characteristic-item"><span class="characteristic-label">Количество комнат:</span> <span class="characteristic-value">${this.getRoomsText(property.rooms)}</span></div>` : ''}
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Общая площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-            ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
-            ${property.floor ? `<div class="characteristic-item"><span class="characteristic-label">Этаж:</span> <span class="characteristic-value">${this.getFloorDisplayText(property.floor, property.total_floors)}</span></div>` : ''}
-            ${property.ceiling_height ? `<div class="characteristic-item"><span class="characteristic-label">Высота потолков:</span> <span class="characteristic-value">${property.ceiling_height} м</span></div>` : ''}
-            ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
-            ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
-            ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
-            ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
-            ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
-            ${property.elevator && property.elevator.length > 0 ? `<div class="characteristic-item"><span class="characteristic-label">Лифт:</span> <span class="characteristic-value">${this.getElevatorText(property.elevator)}</span></div>` : ''}
-        </div>
-    `;
-}
-
-// Для дома
-else if (property.property_type === 'house') {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь дома:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-            ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
-            ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
-            ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
-            ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
-            ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
-            ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
-        </div>
-    `;
-}
-
-// Для дачи
-else if (property.property_type === 'dacha') {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-            ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
-            ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
-            ${property.ceiling_height ? `<div class="characteristic-item"><span class="characteristic-label">Высота потолков:</span> <span class="characteristic-value">${property.ceiling_height} м</span></div>` : ''}
-            ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
-            ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
-            ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
-            ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
-        </div>
-    `;
-}
-
-// Для ОНС
-else if (property.property_type === 'ons') {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-            ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
-        </div>
-    `;
-}
-
-// Для гаража
-else if (property.property_type === 'garage') {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-            ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
-        </div>
-    `;
-}
-
-// Для земли
-else {
-    characteristics = `
-        <div class="characteristics-grid">
-            ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
-        </div>
-    `;
-}
-            // Блок с координатами в правой колонке (если есть)
-let coordinatesHtml = '';
-if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
-    const lat = property.coordinates.latitude;
-    const lng = property.coordinates.longitude;
-    coordinatesHtml = `
-        <div class="sidebar-section">
-            <h4 class="sidebar-section-title"><i class="fas fa-map-marker-alt"></i> Координаты</h4>
-            <div class="sidebar-section-content">
-                <div class="coordinates-display">
-                    <div>Широта: ${lat}</div>
-                    <div>Долгота: ${lng}</div>
-                </div>
-                <div style="margin-top: 12px;">
-                    <a href="https://yandex.ru/maps/?pt=${lng},${lat}&z=17&l=map" target="_blank" class="map-button" style="display: inline-block; padding: 8px 16px; background: #ff9800; color: white; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
-                        <i class="fas fa-map-marked-alt"></i> Открыть на карте
-                    </a>
-                </div>
-            </div>
-        </div>
-    `;
-}
-            // Генерация слайдера для ПК и мобилок
-let photoSlider = '';
-if (property.photos && property.photos.length > 0) {
-    // Для ПК используем простой слайдер без scroll-snap
-    if (window.innerWidth > 768) {
-        let slidesHtml = '';
-        property.photos.forEach((photo, index) => {
-            slidesHtml += `
-                <div class="detail-slide-pc ${index === 0 ? 'active' : ''}" data-index="${index}">
-                    <img src="${photo}" alt="Фото ${index + 1}" onload="this.style.opacity='1'">
-                </div>
-            `;
-        });
-        
-        let dotsHtml = '';
-        property.photos.forEach((_, index) => {
-            dotsHtml += `<span class="detail-slider-dot ${index === 0 ? 'active' : ''}" onclick="mainApp.goToDetailSlidePC(${index})"></span>`;
-        });
-        
-        photoSlider = `
-            <div class="detail-slider-container-pc">
-                <div class="detail-slider-wrapper-pc">
-                    ${slidesHtml}
-                </div>
-                <button class="detail-slider-btn-pc detail-slider-prev-pc" onclick="mainApp.prevSlidePC()">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-                <button class="detail-slider-btn-pc detail-slider-next-pc" onclick="mainApp.nextSlidePC()">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-                <div class="detail-slider-dots-pc">${dotsHtml}</div>
-                <div class="detail-slider-count-pc">1 / ${property.photos.length}</div>
-            </div>
-        `;
-    } else {
-        // Для мобилок оставляем старый свайп
-        let slides = '';
-        property.photos.forEach((photo, index) => {
-            slides += `<div class="detail-slide" data-index="${index}">
-                <img src="${photo}" alt="Фото ${index + 1}" loading="lazy">
-            </div>`;
-        });
-
-        let dots = '';
-        property.photos.forEach((_, index) => {
-            dots += `<span class="detail-slider-dot ${index === 0 ? 'active' : ''}" onclick="mainApp.goToDetailSlide(${index})"></span>`;
-        });
-
-        photoSlider = `
-            <div class="detail-slider-container-large">
-                <div class="detail-slider-scroll" id="detailSliderScroll">
-                    <div class="detail-slider-track">
-                        ${slides}
+            // Для квартиры
+            if (property.property_type === 'apartment') {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.rooms ? `<div class="characteristic-item"><span class="characteristic-label">Количество комнат:</span> <span class="characteristic-value">${this.getRoomsText(property.rooms)}</span></div>` : ''}
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Общая площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                        ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
+                        ${property.floor ? `<div class="characteristic-item"><span class="characteristic-label">Этаж:</span> <span class="characteristic-value">${this.getFloorDisplayText(property.floor, property.total_floors)}</span></div>` : ''}
+                        ${property.ceiling_height ? `<div class="characteristic-item"><span class="characteristic-label">Высота потолков:</span> <span class="characteristic-value">${property.ceiling_height} м</span></div>` : ''}
+                        ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
+                        ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
+                        ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
+                        ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
+                        ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
+                        ${property.elevator && property.elevator.length > 0 ? `<div class="characteristic-item"><span class="characteristic-label">Лифт:</span> <span class="characteristic-value">${this.getElevatorText(property.elevator)}</span></div>` : ''}
                     </div>
-                </div>
-                <div class="detail-slider-overlay">
-                    <button class="detail-slider-btn detail-slider-prev" onclick="mainApp.changeDetailSlide(-1)">
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-                    <button class="detail-slider-btn detail-slider-next" onclick="mainApp.changeDetailSlide(1)">
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                    <div class="detail-slider-nav">${dots}</div>
-                    <div class="detail-slider-count">1 / ${property.photos.length}</div>
-                </div>
-            </div>
-        `;
-    }
-} else {
-    // Если нет фото
-    let typeIcon = 'fa-home';
-    if (property.property_type === 'apartment') typeIcon = 'fa-building';
-    else if (property.property_type === 'house') typeIcon = 'fa-home';
-    else if (property.property_type === 'land') typeIcon = 'fa-mountain';
-    else if (property.property_type === 'ons') typeIcon = 'fa-industry';
-    else if (property.property_type === 'dacha') typeIcon = 'fa-campground';
-    else if (property.property_type === 'garage') typeIcon = 'fa-car';
-    
-    photoSlider = `
-        <div style="width: 100%; height: 400px; background: linear-gradient(135deg, #6c757d, #8e9aa5); display: flex; align-items: center; justify-content: center; border-radius: 20px;">
-            <div style="text-align: center; color: white;">
-                <i class="fas ${typeIcon} fa-5x" style="opacity: 0.5; margin-bottom: 20px;"></i>
-                <p style="opacity: 0.7; font-size: 18px;">Нет фотографий</p>
-            </div>
-        </div>
-    `;
-}
-           
+                `;
+            }
+            // Для дома
+            else if (property.property_type === 'house') {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь дома:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                        ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
+                        ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
+                        ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
+                        ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
+                        ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
+                        ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
+                    </div>
+                `;
+            }
+            // Для дачи
+            else if (property.property_type === 'dacha') {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                        ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
+                        ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
+                        ${property.ceiling_height ? `<div class="characteristic-item"><span class="characteristic-label">Высота потолков:</span> <span class="characteristic-value">${property.ceiling_height} м</span></div>` : ''}
+                        ${property.window_material ? `<div class="characteristic-item"><span class="characteristic-label">Окна:</span> <span class="characteristic-value">${this.getWindowMaterialText(property.window_material)}</span></div>` : ''}
+                        ${property.repair ? `<div class="characteristic-item"><span class="characteristic-label">Ремонт:</span> <span class="characteristic-value">${this.getRepairText(property.repair)}</span></div>` : ''}
+                        ${property.heating ? `<div class="characteristic-item"><span class="characteristic-label">Отопление:</span> <span class="characteristic-value">${this.getHeatingText(property.heating)}</span></div>` : ''}
+                        ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
+                    </div>
+                `;
+            }
+            // Для ОНС
+            else if (property.property_type === 'ons') {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                        ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
+                    </div>
+                `;
+            }
+            // Для гаража
+            else if (property.property_type === 'garage') {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                        ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
+                    </div>
+                `;
+            }
+            // Для земли
+            else {
+                characteristics = `
+                    <div class="characteristics-grid">
+                        ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
+                    </div>
+                `;
+            }
+
+            // Блок с координатами в правой колонке (если есть)
+            let coordinatesHtml = '';
+            if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
+                const lat = property.coordinates.latitude;
+                const lng = property.coordinates.longitude;
+                coordinatesHtml = `
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title"><i class="fas fa-map-marker-alt"></i> Координаты</h4>
+                        <div class="sidebar-section-content">
+                            <div class="coordinates-display">
+                                <div>Широта: ${lat}</div>
+                                <div>Долгота: ${lng}</div>
+                            </div>
+                            <div style="margin-top: 12px;">
+                                <a href="https://yandex.ru/maps/?pt=${lng},${lat}&z=17&l=map" target="_blank" class="map-button" style="display: inline-block; padding: 8px 16px; background: #ff9800; color: white; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+                                    <i class="fas fa-map-marked-alt"></i> Открыть на карте
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Генерация слайдера для ПК и мобилок
+            let photoSlider = '';
+            if (property.photos && property.photos.length > 0) {
+                if (window.innerWidth > 768) {
+                    let slidesHtml = '';
+                    property.photos.forEach((photo, index) => {
+                        slidesHtml += `
+                            <div class="detail-slide-pc ${index === 0 ? 'active' : ''}" data-index="${index}">
+                                <img src="${photo}" alt="Фото ${index + 1}" onload="this.style.opacity='1'">
+                            </div>
+                        `;
+                    });
+                    
+                    let dotsHtml = '';
+                    property.photos.forEach((_, index) => {
+                        dotsHtml += `<span class="detail-slider-dot ${index === 0 ? 'active' : ''}" onclick="mainApp.goToDetailSlidePC(${index})"></span>`;
+                    });
+                    
+                    photoSlider = `
+                        <div class="detail-slider-container-pc">
+                            <div class="detail-slider-wrapper-pc">
+                                ${slidesHtml}
+                            </div>
+                            <button class="detail-slider-btn-pc detail-slider-prev-pc" onclick="mainApp.prevSlidePC()">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button class="detail-slider-btn-pc detail-slider-next-pc" onclick="mainApp.nextSlidePC()">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                            <div class="detail-slider-dots-pc">${dotsHtml}</div>
+                            <div class="detail-slider-count-pc">1 / ${property.photos.length}</div>
+                        </div>
+                    `;
+                } else {
+                    let slides = '';
+                    property.photos.forEach((photo, index) => {
+                        slides += `<div class="detail-slide" data-index="${index}">
+                            <img src="${photo}" alt="Фото ${index + 1}" loading="lazy">
+                        </div>`;
+                    });
+
+                    let dots = '';
+                    property.photos.forEach((_, index) => {
+                        dots += `<span class="detail-slider-dot ${index === 0 ? 'active' : ''}" onclick="mainApp.goToDetailSlide(${index})"></span>`;
+                    });
+
+                    photoSlider = `
+                        <div class="detail-slider-container-large">
+                            <div class="detail-slider-scroll" id="detailSliderScroll">
+                                <div class="detail-slider-track">
+                                    ${slides}
+                                </div>
+                            </div>
+                            <div class="detail-slider-overlay">
+                                <button class="detail-slider-btn detail-slider-prev" onclick="mainApp.changeDetailSlide(-1)">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button class="detail-slider-btn detail-slider-next" onclick="mainApp.changeDetailSlide(1)">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                <div class="detail-slider-nav">${dots}</div>
+                                <div class="detail-slider-count">1 / ${property.photos.length}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                let typeIcon = 'fa-home';
+                if (property.property_type === 'apartment') typeIcon = 'fa-building';
+                else if (property.property_type === 'house') typeIcon = 'fa-home';
+                else if (property.property_type === 'land') typeIcon = 'fa-mountain';
+                else if (property.property_type === 'ons') typeIcon = 'fa-industry';
+                else if (property.property_type === 'dacha') typeIcon = 'fa-campground';
+                else if (property.property_type === 'garage') typeIcon = 'fa-car';
+                
+                photoSlider = `
+                    <div style="width: 100%; height: 400px; background: linear-gradient(135deg, #6c757d, #8e9aa5); display: flex; align-items: center; justify-content: center; border-radius: 20px;">
+                        <div style="text-align: center; color: white;">
+                            <i class="fas ${typeIcon} fa-5x" style="opacity: 0.5; margin-bottom: 20px;"></i>
+                            <p style="opacity: 0.7; font-size: 18px;">Нет фотографий</p>
+                        </div>
+                    </div>
+                `;
+            }
 
             const descriptionHtml = property.description ? `
                 <div class="description-text" id="descriptionText">${this.escapeHtml(property.description)}</div>
@@ -1833,34 +1832,31 @@ if (property.photos && property.photos.length > 0) {
             ` : '';
 
             let mapUrl = '';
-if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
-    // Если есть координаты - открываем по ним
-    mapUrl = `https://yandex.ru/maps/?pt=${property.coordinates.longitude},${property.coordinates.latitude}&z=17&l=map`;
-} else if (property.address) {
-    // Если координат нет - открываем по адресу
-    mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(property.address)}`;
-} else {
-    // Если ничего нет - просто ссылка на карты
-    mapUrl = 'https://yandex.ru/maps/';
-}
+            if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
+                mapUrl = `https://yandex.ru/maps/?pt=${property.coordinates.longitude},${property.coordinates.latitude}&z=17&l=map`;
+            } else if (property.address) {
+                mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(property.address)}`;
+            } else {
+                mapUrl = 'https://yandex.ru/maps/';
+            }
 
-const addressHtml = `
-    <div class="property-detail-header">
-        <h1 class="property-detail-address" onclick="window.open('${mapUrl}', '_blank')" style="cursor: pointer;">
-            ${property.address || 'Адрес не указан'}
-            <i class="fas fa-external-link-alt" style="font-size: 16px; margin-left: 10px; opacity: 0.7;"></i>
-        </h1>
-        <span class="property-detail-type-badge">
-            <i class="fas ${property.property_type === 'apartment' ? 'fa-building' : 
-                property.property_type === 'house' ? 'fa-home' : 
-                property.property_type === 'land' ? 'fa-mountain' : 
-                property.property_type === 'ons' ? 'fa-industry' : 
-                property.property_type === 'dacha' ? 'fa-campground' : 'fa-car'}"></i>
-            ${this.getTypeText(property.property_type)}
-        </span>
-    </div>
-`;
-            
+            const addressHtml = `
+                <div class="property-detail-header">
+                    <h1 class="property-detail-address" onclick="window.open('${mapUrl}', '_blank')" style="cursor: pointer;">
+                        ${property.address || 'Адрес не указан'}
+                        <i class="fas fa-external-link-alt" style="font-size: 16px; margin-left: 10px; opacity: 0.7;"></i>
+                    </h1>
+                    <span class="property-detail-type-badge">
+                        <i class="fas ${property.property_type === 'apartment' ? 'fa-building' : 
+                            property.property_type === 'house' ? 'fa-home' : 
+                            property.property_type === 'land' ? 'fa-mountain' : 
+                            property.property_type === 'ons' ? 'fa-industry' : 
+                            property.property_type === 'dacha' ? 'fa-campground' : 'fa-car'}"></i>
+                        ${this.getTypeText(property.property_type)}
+                    </span>
+                </div>
+            `;
+                        
             const publishDate = new Date(property.created_at).toLocaleDateString('ru-RU', {
                 day: 'numeric', month: 'long', year: 'numeric'
             });
@@ -1909,16 +1905,15 @@ const addressHtml = `
                             </div>
 
                            <div class="property-meta">
-    <div class="meta-item">
-        <i class="fas fa-calendar"></i> Добавлено: ${publishDate}
-    </div>
-    <div class="meta-item">
-        <i class="fas fa-hashtag"></i> № ${property.property_number || property.id}
-    </div>
-</div>
+                                <div class="meta-item">
+                                    <i class="fas fa-calendar"></i> Добавлено: ${publishDate}
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-hashtag"></i> № ${property.property_number || property.id}
+                                </div>
+                            </div>
 
                             ${cadastralHtml}
-
                             ${editButton}
                         </div>
                     </div>
@@ -1944,16 +1939,8 @@ const addressHtml = `
             console.error('Ошибка загрузки объявления:', error);
             alert('Ошибка загрузки объявления');
         }
-    
     },
-// main.js - заменить метод initPhotoSwipe
-
-
-// main.js - заменить метод initPhotoSwipe
-
-// main.js - заменить метод initPhotoSwipe
-
-// ==================== МОБИЛЬНАЯ КАРУСЕЛЬ ФОТО (ПОСТРАНИЧНЫЙ СКРОЛЛ) ====================
+ 
 initPhotoSwipe() {
     // Только для мобильных устройств
     if (window.innerWidth > 768) return;

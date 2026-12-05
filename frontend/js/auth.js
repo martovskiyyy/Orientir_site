@@ -11,7 +11,7 @@ class AuthManager {
 
  async checkSession() {    try {
         // 1. Спрашиваем у Supabase, есть ли активная сессия
-        const { data: { session }, error } = await window.supabaseClientClient.auth.getSession();
+        const { data: { session }, error } = await window.supabaseClient.auth.getSession();
 
         if (error) throw error;
 
