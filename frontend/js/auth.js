@@ -121,68 +121,66 @@ class AuthManager {
         document.getElementById('authModal').style.display = 'none';
     }
 
-    async handleLogin() {
-    const email = document.getElementById('loginEmailInput').value.trim();
-    const password = document.getElementById('loginPasswordInput').value.trim();
-    const messageEl = document.getElementById('authMessage');
+        async handleLogin() {
+        const email = document.getElementById('loginEmailInput').value.trim();
+        const password = document.getElementById('loginPasswordInput').value.trim();
+        const messageEl = document.getElementById('authMessage');
 
-    if (!email || !password) {
-        this.showMessage(messageEl, 'Заполните все поля', 'error');
-        return;
-    }
-
-        try {
-        // 1. Входим через Supabase
-        const { data, error } = await window.supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
-
-        if (error) {
-            this.showMessage(messageEl, 'Неверный email или пароль', 'error');
+        if (!email || !password) {
+            this.showMessage(messageEl, 'Заполните все поля', 'error');
             return;
         }
 
-        // 2. Достаем профиль
-        const { data: profile } = await window.supabaseClient
-            .from('profiles')
-            .select('*')
-            .eq('id', data.user.id)
-            .single();
+        try {
+            // Вход через Supabase
+            const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
 
-        if (profile) {
-            this.currentUser = {
-                id: data.user.id,
-                email: data.user.email,
-                role: profile.role,
-                name: profile.first_name ? `${profile.first_name} ${profile.last_name}`.trim() : data.user.email,
-                firstName: profile.first_name,
-                lastName: profile.last_name,
-                phone: profile.phone
-            };
-            
-            console.log('✅ ВОШЕЛ ПОЛЬЗОВАТЕЛЬ:', this.currentUser);
-            this.showMessage(messageEl, 'Вход выполнен!', 'success');
-            
-            setTimeout(() => {
-                this.closeModal();
-                this.updateUI();
+            if (error) {
+                this.showMessage(messageEl, 'Неверный email или пароль', 'error');
+                return;
+            }
+
+            // Получаем профиль пользователя
+            const { data: profile } = await window.supabaseClient
+                .from('profiles')
+                .select('*')
+                .eq('id', data.user.id)
+                .single();
+
+            if (profile) {
+                this.currentUser = {
+                    id: data.user.id,
+                    email: data.user.email,
+                    role: profile.role,
+                    name: profile.first_name ? `${profile.first_name} ${profile.last_name}`.trim() : data.user.email,
+                    firstName: profile.first_name,
+                    lastName: profile.last_name,
+                    phone: profile.phone
+                };
                 
-                if (window.mainApp) {
-                    window.mainApp.updateCurrentUser(this.currentUser);
-                    window.mainApp.loadMainPage();
-                }
-                window.location.reload();
-            }, 1000);
-        } else {
-            this.showMessage(messageEl, 'Профиль не найден в базе', 'error');
+                console.log('✅ ВОШЕЛ ПОЛЬЗОВАТЕЛЬ:', this.currentUser);
+                this.showMessage(messageEl, 'Вход выполнен!', 'success');
+                
+                setTimeout(() => {
+                    this.closeModal();
+                    this.updateUI();
+                    if (window.mainApp) {
+                        window.mainApp.updateCurrentUser(this.currentUser);
+                        window.mainApp.loadMainPage();
+                    }
+                    window.location.reload(); // Обновляем страницу
+                }, 1000);
+            } else {
+                this.showMessage(messageEl, 'Профиль не найден', 'error');
+            }
+        } catch (error) {
+            console.error('Ошибка входа:', error);
+            this.showMessage(messageEl, 'Ошибка соединения', 'error');
         }
-
-    } catch (error) {
-        console.error('Ошибка входа:', error);
-        this.showMessage(messageEl, 'Ошибка соединения', 'error');
     }
-}
 
     async logout() {
         try {

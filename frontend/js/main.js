@@ -2686,35 +2686,45 @@ async handlePhotosUpload(event) {
     uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Загрузка...</span>';
     uploadBtn.style.pointerEvents = 'none';
 
-    // Загружаем файлы на сервер
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-        formData.append('photos', files[i]);
-    }
-
     try {
-        const response = await fetch('/api/upload', {
-            method: 'POST',
-            body: formData
-            // НЕ ставим Content-Type, браузер сам установит multipart/form-data
-        });
+        // Загружаем фото в Supabase Storage
+        let uploadedUrls = [];
+        if (files && files.length > 0) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileExt = file.name.split('.').pop();
+                const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
 
-        const result = await response.json();
+                const { data, error } = await window.supabaseClient.storage
+                    .from('properties')
+                    .upload(fileName, file);
+
+                if (error) {
+                    console.error('Ошибка загрузки фото:', error);
+                    throw new Error('Не удалось загрузить фото: ' + error.message);
+                }
+
+                const { data: { publicUrl } } = window.supabaseClient.storage
+                    .from('properties')
+                    .getPublicUrl(fileName);
+
+                uploadedUrls.push(publicUrl);
+            }
+        }
         
-        if (result.success) {
-            // Добавляем URL загруженных фото
-            result.files.forEach(file => {
-                this.newProperty.photos.push(file.url);
+        // Если фото успешно загрузились
+        if (uploadedUrls.length > 0) {
+            uploadedUrls.forEach(url => {
+                this.newProperty.photos.push(url);
             });
+            
             this.renderPhotos();
-            this.showNotification(`Загружено ${result.files.length} фото`, 'success');
+            this.showNotification(`Загружено ${uploadedUrls.length} фото`, 'success');
             console.log('✅ Фото загружены:', this.newProperty.photos);
-        } else {
-            this.showNotification('Ошибка загрузки: ' + result.error, 'error');
         }
     } catch (error) {
         console.error('❌ Ошибка загрузки фото:', error);
-        this.showNotification('Ошибка сети при загрузке фото', 'error');
+        this.showNotification('Ошибка загрузки фото: ' + error.message, 'error');
     } finally {
         uploadBtn.innerHTML = originalHtml;
         uploadBtn.style.pointerEvents = 'auto';
