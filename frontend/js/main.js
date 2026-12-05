@@ -1116,17 +1116,25 @@ showCadastralModal(serviceType) {
     },
 
     async loadPropertiesForSlider() {
-        try {
+        
+                try {
             const sliderTrack = document.getElementById('sliderTrack');
             if (!sliderTrack) return;
 
             sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px;">Загрузка...</div>';
             
-            const response = await fetch('/api/properties?limit=20&status=active');
-            const result = await response.json();
-            const properties = result.data || [];
+            // --- НОВЫЙ КОД: Берем данные прямо из Supabase ---
+            const { data: properties, error } = await supabase
+                .from('properties')
+                .select('*')
+                .eq('status', 'active')
+                .order('created_at', { ascending: false })
+                .limit(20);
+                
+            if (error) throw error;
+            // --------------------------------------------------
 
-            if (properties.length === 0) {
+            if (!properties || properties.length === 0) {
                 sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px;">Пока нет объявлений</div>';
                 this.sliderItems = [];
                 this.updateSliderButtonsVisibility();
@@ -1137,6 +1145,7 @@ showCadastralModal(serviceType) {
             this.sliderItems = [];
 
             properties.forEach(prop => {
+                // Твой родной метод создания карточки
                 const card = this.createPropertyCard(prop);
                 sliderTrack.appendChild(card);
                 this.sliderItems.push(card);
@@ -1147,9 +1156,11 @@ showCadastralModal(serviceType) {
             this.updateSliderPosition();
             this.updateSliderButtonsVisibility();
             
-            
         } catch (error) {
             console.error('Ошибка загрузки объявлений:', error);
+            // Если что-то пойдет не так, выведем ошибку на экран, чтобы не было вечной загрузки
+            const sliderTrack = document.getElementById('sliderTrack');
+            if (sliderTrack) sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки</div>';
         }
     },
 

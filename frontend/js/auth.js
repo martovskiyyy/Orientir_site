@@ -9,25 +9,47 @@ class AuthManager {
         this.setupEventListeners();
     }
 
- async checkSession() {
-    try {
-        const response = await fetch('/api/auth/me', {
-            headers: this.getAuthHeaders()
-        });
-        const result = await response.json();
-        
-        if (result.success && result.user) {
-            this.currentUser = result.user;
-            console.log('✅ ПОЛЬЗОВАТЕЛЬ ЗАГРУЖЕН:', this.currentUser);
-            this.updateUI();
-            
-            if (window.mainApp) {
-                window.mainApp.updateCurrentUser(this.currentUser);
-                // ДОБАВЛЯЕМ ПРИНУДИТЕЛЬНУЮ ПЕРЕЗАГРУЗКУ ГЛАВНОЙ СТРАНИЦЫ
-                if (window.location.pathname === '/' || window.location.pathname === '') {
-                    window.mainApp.loadMainPage();
+ async checkSession() {    try {
+        // 1. Спрашиваем у Supabase, есть ли активная сессия
+        const { data: { session }, error } = await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        // Если кто-то залогинен
+        if (session) {
+            // 2. Достаем профиль пользователя из таблицы profiles
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+
+            if (profile) {
+                this.currentUser = {
+                    id: session.user.id,
+                    email: session.user.email,
+                    role: profile.role,
+                    name: profile.first_name ? `${profile.first_name} ${profile.last_name}`.trim() : session.user.email,
+                    firstName: profile.first_name,
+                    lastName: profile.last_name,
+                    phone: profile.phone
+                };
+                
+                console.log('✅ ПОЛЬЗОВАТЕЛЬ ЗАГРУЖЕН:', this.currentUser);
+                this.updateUI();
+                
+                if (window.mainApp) {
+                    window.mainApp.updateCurrentUser(this.currentUser);
+                    // ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА ГЛАВНОЙ СТРАНИЦЫ
+                    if (window.location.pathname === '/' || window.location.pathname === '') {
+                        window.mainApp.loadMainPage();
+                    }
                 }
             }
+        } else {
+            console.log('⏳ Пользователь не авторизован (гость)');
+            this.currentUser = null;
+            this.updateUI();
         }
     } catch (error) {
         console.error('Ошибка проверки сессии:', error);
@@ -109,43 +131,56 @@ class AuthManager {
         return;
     }
 
-    try {
-        const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
+        try {
+        // 1. Входим через Supabase
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: email,
+            password: password
         });
 
-        const result = await response.json();
+        if (error) {
+            this.showMessage(messageEl, 'Неверный email или пароль', 'error');
+            return;
+        }
 
-        if (result.success) {
-            this.currentUser = result.user;
-            localStorage.setItem('supabase.auth.token', JSON.stringify({
-                currentSession: result.session
-            }));
+        // 2. Достаем профиль
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', data.user.id)
+            .single();
+
+        if (profile) {
+            this.currentUser = {
+                id: data.user.id,
+                email: data.user.email,
+                role: profile.role,
+                name: profile.first_name ? `${profile.first_name} ${profile.last_name}`.trim() : data.user.email,
+                firstName: profile.first_name,
+                lastName: profile.last_name,
+                phone: profile.phone
+            };
             
             console.log('✅ ВОШЕЛ ПОЛЬЗОВАТЕЛЬ:', this.currentUser);
-            
             this.showMessage(messageEl, 'Вход выполнен!', 'success');
             
             setTimeout(() => {
                 this.closeModal();
                 this.updateUI();
                 
-                // ПРИНУДИТЕЛЬНО ОБНОВЛЯЕМ ГЛАВНУЮ
                 if (window.mainApp) {
                     window.mainApp.updateCurrentUser(this.currentUser);
                     window.mainApp.loadMainPage();
                 }
-                
-                // ПРИНУДИТЕЛЬНО ПЕРЕЗАГРУЖАЕМ СТРАНИЦУ
                 window.location.reload();
             }, 1000);
         } else {
-            this.showMessage(messageEl, 'Неверный email или пароль', 'error');
+            this.showMessage(messageEl, 'Профиль не найден в базе', 'error');
         }
+
     } catch (error) {
-        this.showMessage(messageEl, 'Ошибка соединения с сервером', 'error');
+        console.error('Ошибка входа:', error);
+        this.showMessage(messageEl, 'Ошибка соединения', 'error');
     }
 }
 
