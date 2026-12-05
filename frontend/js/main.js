@@ -31,7 +31,53 @@ const MainApp = {
     // ===== МЕТОДЫ ДЛЯ ПК СЛАЙДЕРА =====
 currentSlidePC: 0,
 totalSlidesPC: 0,
+    // Функция для сжатия изображений перед загрузкой
+    async compressImage(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
 
+                    // Максимальная ширина/высота 1920px
+                    const MAX_SIZE = 1920;
+                    if (width > height && width > MAX_SIZE) {
+                        height *= MAX_SIZE / width;
+                        width = MAX_SIZE;
+                    } else if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Рисуем с высоким качеством
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Сжимаем в JPEG с качеством 0.8 (80%)
+                    canvas.toBlob((blob) => {
+                        // Создаем новый файл из сжатого блоба
+                        const newFile = new File([blob], file.name, {
+                            type: 'image/jpeg',
+                            lastModified: Date.now()
+                        });
+                        resolve(newFile);
+                    }, 'image/jpeg', 0.8);
+                };
+                img.onerror = (error) => reject(error);
+            };
+            reader.onerror = (error) => reject(error);
+        });
+    },
 goToDetailSlidePC(index) {
     const slides = document.querySelectorAll('.detail-slide-pc');
     const dots = document.querySelectorAll('.detail-slider-dot');
@@ -1320,118 +1366,116 @@ showCadastralModal(serviceType) {
         }
     },
 
-    async loadMyProperties() {
-        if (!this.currentUser) return;
-        
-        document.getElementById('app-content').innerHTML = `
-            <div style="text-align: center; padding: 60px;">
-                <i class="fas fa-spinner fa-spin fa-2x"></i>
-                <p>Загрузка...</p>
-            </div>
-        `;
-        
+        async loadMyProperties() {
         try {
-                    const { data: property, error } = await window.supabaseClient
-            .from('properties')
-            .select('*')
-            .eq('id', id)
-            .single();
-            
-        if (error) throw error;
-        // Дальше твой код, который заполняет форму редактирования
-            const result = await response.json();
-            const myProps = result.data?.filter(p => p.status === 'active') || [];
-            
-            let html = `
-                <section class="section">
-                    <div class="panel-header">
-                        <div class="panel-icon"><i class="fas fa-chart-line"></i></div>
-                        <h2 class="panel-title">Мои объявления</h2>
-                    </div>
-            `;
-
-            if (myProps.length === 0) {
-                html += `
-                    <div style="text-align:center; padding:40px;">
-                        <i class="fas fa-home fa-3x" style="margin-bottom:15px; opacity:0.5;"></i>
-                        <h3>Нет объявлений</h3>
-                        <p>У вас пока нет опубликованных объявлений.</p>
-                        <button class="btn-modal-primary" onclick="mainApp.showStep1()" style="margin-top:20px;">
-                            <i class="fas fa-plus"></i> Добавить объявление
-                        </button>
-                    </div>
-                `;
-            } else {
-                html += '<div class="properties-grid">';
-                for (const p of myProps) {
-                    html += await this.createPropertyCardFull(p, true);
-                }
-                html += '</div>';
+            // Проверяем, что пользователь авторизован
+            if (!this.currentUser || !this.currentUser.id) {
+                console.error('Пользователь не авторизован');
+                return;
             }
 
-            html += '<button class="back-button" onclick="mainApp.loadMainPage()"><i class="fas fa-arrow-left"></i> Назад</button></section>';
-            document.getElementById('app-content').innerHTML = html;
-            window.scrollTo({ top: 0, behavior: 'auto' });
-            
+            // Запрашиваем объявления из Supabase только для текущего риелтора
+            const { data: properties, error } = await window.supabaseClient
+                .from('properties')
+                .select('*')
+                .eq('realtor_id', this.currentUser.id)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Ошибка Supabase:', error);
+                throw error;
+            }
+
+            // Находим контейнер, куда будем выводить объявления
+            const container = document.getElementById('myPropertiesContainer') || document.getElementById('app-content');
+            if (!container) return;
+
+            if (!properties || properties.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px;">У вас пока нет объявлений</div>';
+                return;
+            }
+
+            // Очищаем контейнер
+            container.innerHTML = '';
+
+            // Рисуем карточки (используя твой старый метод или напрямую)
+            properties.forEach(prop => {
+                // Если у тебя есть метод createPropertyCard, используем его
+                if (typeof this.createPropertyCard === 'function') {
+                    const card = this.createPropertyCard(prop);
+                    container.appendChild(card);
+                } else {
+                    // Или выводим простым списком, если метода нет
+                    container.innerHTML += `<div style="padding: 10px; border-bottom: 1px solid #ccc;">${prop.address} - ${prop.price} ₽</div>`;
+                }
+            });
+
+            console.log('✅ Мои объявления загружены:', properties);
+
         } catch (error) {
-            console.error('Ошибка:', error);
+            console.error('Ошибка загрузки моих объявлений:', error);
+            const container = document.getElementById('myPropertiesContainer') || document.getElementById('app-content');
+            if (container) container.innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки данных</div>';
         }
     },
 
-    async loadMyDrafts() {
-        if (!this.currentUser) return;
-        
-        document.getElementById('app-content').innerHTML = `
-            <div style="text-align: center; padding: 60px;">
-                <i class="fas fa-spinner fa-spin fa-2x"></i>
-                <p>Загрузка...</p>
-            </div>
-        `;
-        
+        async loadMyDrafts() {
         try {
-            const { data: properties, error } = await window.supabaseClient
-            .from('properties')
-            .select('*')
-            .eq('realtor_id', this.currentUser.id)
-            .order('created_at', { ascending: false });
-            
-        if (error) throw error;
-            const result = await response.json();
-            const myDrafts = result.data?.filter(d => d.status === 'draft') || [];
-            
-            let html = `
-                <section class="section">
-                    <div class="panel-header">
-                        <div class="panel-icon"><i class="fas fa-file-alt"></i></div>
-                        <h2 class="panel-title">Мои черновики</h2>
-                    </div>
-            `;
-
-            if (myDrafts.length === 0) {
-                html += `
-                    <div style="text-align:center; padding:40px;">
-                        <i class="fas fa-file-alt fa-3x" style="margin-bottom:15px; opacity:0.5;"></i>
-                        <h3>Нет черновиков</h3>
-                        <p>У вас пока нет сохранённых черновиков.</p>
-                        <button class="btn-modal-primary" onclick="mainApp.showStep1()" style="margin-top:20px;">
-                            <i class="fas fa-plus"></i> Создать объявление
-                        </button>
-                    </div>
-                `;
-            } else {
-                html += '<div class="properties-grid">';
-                for (const d of myDrafts) {
-                    html += await this.createDraftCardFull(d);
-                }
-                html += '</div>';
+            // Проверяем, что пользователь авторизован
+            if (!this.currentUser || !this.currentUser.id) {
+                console.error('Пользователь не авторизован');
+                return;
             }
 
-            html += '<button class="back-button" onclick="mainApp.loadMainPage()"><i class="fas fa-arrow-left"></i> Назад</button></section>';
-            document.getElementById('app-content').innerHTML = html;
-            window.scrollTo({ top: 0, behavior: 'auto' });
+            // Запрашиваем черновики из Supabase (status = 'draft')
+            const { data: drafts, error } = await window.supabaseClient
+                .from('properties')
+                .select('*')
+                .eq('realtor_id', this.currentUser.id)
+                .eq('status', 'draft')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Ошибка Supabase:', error);
+                throw error;
+            }
+
+            // Находим контейнер для вывода (замени ID на свой, если он другой)
+            const container = document.getElementById('draftsContainer') || document.getElementById('app-content');
+            if (!container) return;
+
+            // Если черновиков нет — показываем сообщение
+            if (!drafts || drafts.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px;">У вас пока нет черновиков</div>';
+                return;
+            }
+
+            // Очищаем контейнер и рисуем карточки
+            container.innerHTML = '';
             
+            drafts.forEach(draft => {
+                // Если у тебя есть метод для отрисовки черновика — используй его
+                if (typeof this.createDraftCard === 'function') {
+                    const card = this.createDraftCard(draft);
+                    container.appendChild(card);
+                } else {
+                    // Простой вывод, если метода нет (просто для теста)
+                    container.innerHTML += `
+                        <div style="padding: 10px; border-bottom: 1px solid #ccc;">
+                            <span>${draft.address || 'Без адреса'} - ${draft.price || 0} ₽</span>
+                            <button onclick="mainApp.publishDraft(${draft.id})">Опубликовать</button>
+                            <button onclick="mainApp.deleteProperty(${draft.id})">Удалить</button>
+                        </div>
+                    `;
+                }
+            });
+
+            console.log('✅ Черновики загружены:', drafts);
+
         } catch (error) {
-            console.error('Ошибка:', error);
+            console.error('Ошибка загрузки черновиков:', error);
+            const container = document.getElementById('draftsContainer') || document.getElementById('app-content');
+            if (container) container.innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки черновиков</div>';
         }
     },
 
@@ -2701,12 +2745,14 @@ async handlePhotosUpload(event) {
         if (files && files.length > 0) {
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
+                 console.log(`📸 Сжатие фото ${i + 1} из ${files.length}...`);
+                const compressedFile = await this.compressImage(files[i]);
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
 
                 const { data, error } = await window.supabaseClient.storage
                     .from('properties')
-                    .upload(fileName, file);
+                    .upload(fileName, compressedFile);
 
                 if (error) {
                     console.error('Ошибка загрузки фото:', error);
@@ -2906,14 +2952,12 @@ async saveAsDraft() {
                 description: this.newProperty.description || '',
                 photos: this.newProperty.photos || [],
                 realtor_id: this.currentUser ? this.currentUser.id : null,
-                // Добавляем остальные поля, если они есть в форме
                 coordinates: this.newProperty.coordinates || null,
                 rooms: this.newProperty.rooms || null,
                 floor: this.newProperty.floor || null,
                 total_floors: this.newProperty.total_floors || null,
                 kitchen_area: this.newProperty.kitchen_area || null,
                 cadastral_number: this.newProperty.cadastral_number || null,
-                // Поля, которых нет в новой таблице, но они есть в форме
                 elevator: this.newProperty.elevator || null
             };
 
@@ -2936,7 +2980,7 @@ async saveAsDraft() {
             console.log('✅ Объявление сохранено:', data);
             this.showNotification('Объявление успешно опубликовано!', 'success');
             
-            // 6. Очищаем форму и закрываем модалку
+            // 6. Очищаем форму
             this.newProperty = {
                 photos: [],
                 address: '',
@@ -2945,9 +2989,14 @@ async saveAsDraft() {
                 description: ''
             };
             
-            const modal = document.getElementById('addPropertyModal');
+            // 7. Принудительно закрываем модальные окна
+            const modal = document.getElementById('step5Modal');
             if (modal) modal.style.display = 'none';
-            // 7. Перезагружаем главную страницу, чтобы объявление появилось
+            
+            const addModal = document.getElementById('addPropertyModal');
+            if (addModal) addModal.style.display = 'none';
+
+            // 8. Перезагружаем главную страницу, чтобы объявление появилось
             setTimeout(() => {
                 this.loadMainPage();
             }, 500);
@@ -2984,117 +3033,113 @@ async saveAsDraft() {
         }
     },
 
-    async createProperty(propertyData) {
+        async createProperty(propertyData) {
         if (!this.currentUser || !this.currentUser.id) {
             throw new Error('Пользователь не авторизован');
         }
 
-        const response = await fetch('/api/properties', {
-            method: 'POST',
-            headers: window.authManager?.getAuthHeaders() || {},
-            body: JSON.stringify(propertyData)
-        });
-        
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Ошибка создания');
-        return data.data;
+        // Отправляем данные напрямую в Supabase
+        const { data, error } = await window.supabaseClient
+            .from('properties')
+            .insert([{
+                ...propertyData,
+                realtor_id: this.currentUser.id // Привязываем к текущему риелтору
+            }])
+            .select();
+
+        if (error) {
+            console.error('Ошибка Supabase при создании:', error);
+            throw new Error(error.message);
+        }
+
+        return data[0]; // Возвращаем созданное объявление
     },
 
-    async updateProperty(id, propertyData) {
-        const response = await fetch(`/api/properties/${id}`, {
-            method: 'PUT',
-            headers: window.authManager?.getAuthHeaders() || {},
-            body: JSON.stringify(propertyData)
-        });
-        
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Ошибка обновления');
-        return data.data;
+        async updateProperty(id, propertyData) {
+        if (!this.currentUser || !this.currentUser.id) {
+            throw new Error('Пользователь не авторизован');
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from('properties')
+            .update({
+                ...propertyData,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .eq('realtor_id', this.currentUser.id) // Меняем только своё
+            .select();
+
+        if (error) {
+            console.error('Ошибка Supabase при обновлении:', error);
+            throw new Error(error.message);
+        }
+
+        return data[0];
     },
 
-    async deleteProperty(id) {
-        const response = await fetch(`/api/properties/${id}`, {
-            method: 'DELETE',
-            headers: window.authManager?.getAuthHeaders() || {}
-        });
-        
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Ошибка удаления');
-        return data;
+        async deleteProperty(id) {
+        if (!this.currentUser || !this.currentUser.id) {
+            throw new Error('Пользователь не авторизован');
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from('properties')
+            .delete()
+            .eq('id', id)
+            .eq('realtor_id', this.currentUser.id); // Удаляем только своё
+
+        if (error) {
+            console.error('Ошибка Supabase при удалении:', error);
+            throw new Error(error.message);
+        }
+
+        return true;
     },
 
-    async editProperty(id) {
+        async editProperty(id) {
         try {
-            const response = await fetch(`/api/properties/${id}`, {
-                headers: window.authManager?.getAuthHeaders() || {}
-            });
-            const result = await response.json();
-            
-            if (!result.success) {
-                alert('Ошибка загрузки объявления');
+            // 1. Загружаем данные объявления из Supabase
+            const { data: property, error } = await window.supabaseClient
+                .from('properties')
+                .select('*')
+                .eq('id', id)
+                .single();
+
+            if (error || !property) {
+                console.error('Ошибка загрузки объявления для редактирования:', error);
+                alert('Не удалось загрузить объявление');
                 return;
             }
 
-            const property = result.data;
+            // 2. Защита: редактировать может только владелец или админ
+            if (!this.currentUser || (this.currentUser.id !== property.realtor_id && this.currentUser.role !== 'admin')) {
+                alert('У вас нет прав на редактирование этого объявления');
+                return;
+            }
+
+            // 3. Заполняем объект newProperty данными из базы
+            this.newProperty = {
+                ...property, // Копируем все поля (цена, адрес, фото и т.д.)
+                photos: property.photos || [] // Убедимся, что массив фото есть
+            };
             
-            this.newProperty = { ...property };
-            this.currentEditId = id;
-            this.currentDraftId = null;
+            // Запоминаем ID, чтобы при сохранении знать, что обновлять
+            this.editingPropertyId = property.id;
 
-            this.showStep1();
+            // 4. Открываем модалку
+            const modal = document.getElementById('addPropertyModal');
+            if (modal) modal.style.display = 'flex'; // (или 'block', в зависимости от твоих стилей)
+
+            // 5. Обновляем интерфейс формы
+            if (typeof this.renderPhotos === 'function') this.renderPhotos();
+            if (typeof this.updateFormFields === 'function') this.updateFormFields(); // Если есть такая функция
             
-            setTimeout(() => {
-                const typeBtn = Array.from(document.querySelectorAll('.property-type-btn')).find(
-                    btn => btn.getAttribute('onclick')?.includes(property.property_type)
-                );
-                if (typeBtn) {
-                    this.selectPropertyType(property.property_type, typeBtn);
-                }
+            console.log('✅ Форма редактирования заполнена данными:', property);
 
-                document.getElementById('addressInput').value = property.address || '';
-                document.getElementById('cadastralInput').value = property.cadastral_number || '48:14:0000000:00';
-                if (property.coordinates) {
-                    document.getElementById('coordinatesInput').value = `${property.coordinates.latitude}, ${property.coordinates.longitude}`;
-                }
-
-                document.getElementById('areaInput').value = property.area || '';
-                document.getElementById('originalPriceInput').value = this.formatPrice(property.price);
-                if (property.discount_price) {
-                    document.getElementById('discountPriceInput').value = this.formatPrice(property.discount_price);
-                }
-                
-                if (property.kitchen_area) {
-                    document.getElementById('kitchenAreaInput').value = property.kitchen_area;
-                }
-                
-                if (property.year_built) {
-                    const yearInputs = ['yearBuiltInput', 'apartmentYearBuiltInput', 'houseYearBuiltInput', 'dachaYearBuiltInput'];
-                    yearInputs.forEach(id => {
-                        const el = document.getElementById(id);
-                        if (el) el.value = property.year_built;
-                    });
-                }
-                
-                if (property.ceiling_height) {
-                    const ceilingInputs = ['apartmentCeilingHeightInput', 'dachaCeilingHeightInput'];
-                    ceilingInputs.forEach(id => {
-                        const el = document.getElementById(id);
-                        if (el) el.value = property.ceiling_height;
-                    });
-                }
-                
-                if (property.rooms) {
-                    const roomOptions = document.querySelectorAll('#apartmentCharacteristics .custom-dropdown-option');
-                    roomOptions.forEach(opt => {
-                        if (opt.getAttribute('data-value') === property.rooms) {
-                            this.selectRoomsOption(opt, property.rooms);
-                        }
-                    });
-                }
-            }, 200);
         } catch (error) {
-            console.error('Ошибка:', error);
-            alert('Ошибка загрузки объявления');
+            console.error('Ошибка при открытии редактирования:', error);
+            alert('Произошла ошибка при загрузке объявления');
         }
     },
 
@@ -3104,27 +3149,47 @@ async saveAsDraft() {
         await this.editProperty(id);
     },
 
-    async publishDraft(id) {
+        async publishDraft(id) {
         try {
-            const response = await fetch(`/api/properties/${id}`, {
-                method: 'PUT',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify({ status: 'active' })
-            });
+            if (!this.currentUser || !this.currentUser.id) {
+                throw new Error('Пользователь не авторизован');
+            }
+
+            console.log(`📤 Публикация черновика с ID: ${id}`);
+
+            // Отправляем запрос в Supabase: обновляем статус только для своего объявления
+            const { data, error } = await window.supabaseClient
+                .from('properties')
+                .update({ status: 'active' })
+                .eq('id', id)
+                .eq('realtor_id', this.currentUser.id) // Защита: только свои
+                .select();
+
+            if (error) {
+                console.error('❌ Ошибка Supabase при публикации черновика:', error);
+                alert('Ошибка при публикации: ' + error.message);
+                return;
+            }
+
+            console.log('✅ Черновик успешно опубликован:', data);
             
-            const result = await response.json();
+            // Показываем уведомление и обновляем список
+            if (this.showNotification) {
+                this.showNotification('Объявление успешно опубликовано!', 'success');
+            }
             
-            if (result.success) {
-                this.showNotification('Объявление опубликовано', 'success');
+            // Перезагружаем список черновиков или главную страницу
+            if (typeof this.loadMyDrafts === 'function') {
                 this.loadMyDrafts();
             } else {
-                this.showNotification('Ошибка: ' + result.error, 'error');
+                this.loadMainPage();
             }
+
         } catch (error) {
-            this.showNotification('Ошибка сети', 'error');
+            console.error('❌ Критическая ошибка при публикации черновика:', error);
+            alert('Ошибка сети: ' + error.message);
         }
     },
-
     // ==================== СЛАЙДЕР ====================
     calculateItemsPerSlide() {
         const wrapper = document.getElementById('sliderWrapper');
