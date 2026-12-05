@@ -1124,7 +1124,7 @@ showCadastralModal(serviceType) {
             sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px;">Загрузка...</div>';
             
             // --- НОВЫЙ КОД: Берем данные прямо из Supabase ---
-            const { data: properties, error } = await supabase
+            const { data: properties, error } = await window.supabaseClient
                 .from('properties')
                 .select('*')
                 .eq('status', 'active')
