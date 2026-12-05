@@ -1331,9 +1331,14 @@ showCadastralModal(serviceType) {
         `;
         
         try {
-            const response = await fetch('/api/properties/my/all', {
-                headers: window.authManager?.getAuthHeaders() || {}
-            });
+                    const { data: property, error } = await window.supabaseClient
+            .from('properties')
+            .select('*')
+            .eq('id', id)
+            .single();
+            
+        if (error) throw error;
+        // Дальше твой код, который заполняет форму редактирования
             const result = await response.json();
             const myProps = result.data?.filter(p => p.status === 'active') || [];
             
@@ -1384,9 +1389,13 @@ showCadastralModal(serviceType) {
         `;
         
         try {
-            const response = await fetch('/api/properties/my/all', {
-                headers: window.authManager?.getAuthHeaders() || {}
-            });
+            const { data: properties, error } = await window.supabaseClient
+            .from('properties')
+            .select('*')
+            .eq('realtor_id', this.currentUser.id)
+            .order('created_at', { ascending: false });
+            
+        if (error) throw error;
             const result = await response.json();
             const myDrafts = result.data?.filter(d => d.status === 'draft') || [];
             
@@ -2936,7 +2945,8 @@ async saveAsDraft() {
                 description: ''
             };
             
-            
+            const modal = document.getElementById('addPropertyModal');
+            if (modal) modal.style.display = 'none';
             // 7. Перезагружаем главную страницу, чтобы объявление появилось
             setTimeout(() => {
                 this.loadMainPage();
