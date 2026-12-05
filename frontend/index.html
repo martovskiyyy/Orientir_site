@@ -9,7 +9,7 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_nRPFUbcX-tDiUSCFAmppvg_88wxII4T'; 
   
   // Создаем клиент Supabase, с которым будем работать
-  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">

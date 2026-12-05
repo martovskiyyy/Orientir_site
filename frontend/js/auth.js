@@ -11,14 +11,14 @@ class AuthManager {
 
  async checkSession() {    try {
         // 1. Спрашиваем у Supabase, есть ли активная сессия
-        const { data: { session }, error } = await window.supabaseClient.auth.getSession();
+        const { data: { session }, error } = await window.window.supabaseClientClient.auth.getSession();
 
         if (error) throw error;
 
         // Если кто-то залогинен
         if (session) {
             // 2. Достаем профиль пользователя из таблицы profiles
-            const { data: profile } = await supabase
+            const { data: profile } = await window.supabaseClient
                 .from('profiles')
                 .select('*')
                 .eq('id', session.user.id)
@@ -57,7 +57,7 @@ class AuthManager {
 }
 
     getAuthHeaders() {
-        const token = localStorage.getItem('supabase.auth.token');
+        const token = localStorage.getItem('window.supabaseClient.auth.token');
         if (token) {
             try {
                 const parsed = JSON.parse(token);
@@ -133,7 +133,7 @@ class AuthManager {
 
         try {
         // 1. Входим через Supabase
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await window.supabaseClient.auth.signInWithPassword({
             email: email,
             password: password
         });
@@ -144,7 +144,7 @@ class AuthManager {
         }
 
         // 2. Достаем профиль
-        const { data: profile } = await supabase
+        const { data: profile } = await window.supabaseClient
             .from('profiles')
             .select('*')
             .eq('id', data.user.id)
@@ -191,7 +191,7 @@ class AuthManager {
             console.error('Ошибка при выходе:', error);
         }
         
-        localStorage.removeItem('supabase.auth.token');
+        localStorage.removeItem('window.supabaseClient.auth.token');
         this.currentUser = null;
         
         if (window.mainApp) {

@@ -1124,7 +1124,7 @@ showCadastralModal(serviceType) {
             sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px;">Загрузка...</div>';
             
             // --- НОВЫЙ КОД: Берем данные прямо из Supabase ---
-            const { data: properties, error } = await window.supabaseClient
+            const { data: properties, error } = await window.window.supabaseClientClient
                 .from('properties')
                 .select('*')
                 .eq('status', 'active')
@@ -2247,21 +2247,14 @@ updatePhotoCounter() {
     },
 
     async loadAllPropertiesForSearch() {
-        try {
-            const response = await fetch('/api/properties?status=active');
-            const result = await response.json();
-            const properties = result.data || [];
-            
-            this.allPropertiesForSearch = properties;
-            await this.displaySearchResults(properties);
-            
-        } catch (error) {
-            console.error('Ошибка загрузки объявлений:', error);
-            const container = document.getElementById('searchResults');
-            if (container) {
-                container.innerHTML = '<div style="text-align: center; padding: 60px;"><i class="fas fa-exclamation-triangle fa-3x"></i><h3>Ошибка загрузки</h3><p>Не удалось загрузить объявления</p></div>';
-            }
-        }
+        
+            const { data: properties, error } = await window.supabaseClient
+    .from('properties')
+    .select('*')
+    .eq('status', 'active')
+    .order('created_at', { ascending: false });
+    
+if (error) throw error;
     },
 
     async applySearchFilters() {
