@@ -1124,7 +1124,7 @@ showCadastralModal(serviceType) {
             sliderTrack.innerHTML = '<div style="text-align: center; padding: 40px;">Загрузка...</div>';
             
             // --- НОВЫЙ КОД: Берем данные прямо из Supabase ---
-            const { data: properties, error } = await window.window.supabaseClientClient
+            const { data: properties, error } = await window.supabaseClient
                 .from('properties')
                 .select('*')
                 .eq('status', 'active')
@@ -2274,9 +2274,12 @@ if (error) throw error;
         }
         
         try {
-            const response = await fetch('/api/properties?status=active');
-            const result = await response.json();
-            let properties = result.data || [];
+                        const { data: propertiesData, error } = await window.supabaseClient
+                .from('properties')
+                .select('*')
+                .eq('status', 'active');
+            if (error) throw error;
+            let properties = propertiesData || [];
             
             if (type !== 'all') {
                 properties = properties.filter(p => p.property_type === type);
@@ -3399,9 +3402,11 @@ async executeMobileSearch(query) {
     if (!resultsContainer) return;
     
     try {
-        const response = await fetch('/api/properties?status=active');
-        const result = await response.json();
-        const properties = result.data || [];
+       const { data: properties, error } = await window.supabaseClient
+            .from('properties')
+            .select('*')
+            .eq('status', 'active');
+        if (error) throw error;
         
         const queryLower = query.toLowerCase();
         const filtered = properties.filter(prop => {
