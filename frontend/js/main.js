@@ -2767,142 +2767,7 @@ async deletePhoto(index) {
 
 // ЗАМЕНИТЕ МЕТОД publishProperty НА ЭТОТ:
 
-async publishProperty() {
-    console.log('📝 Публикация объявления');
-    
-    const phoneInput = document.getElementById('phoneInput')?.value.trim();
-    const phoneDigits = phoneInput?.replace(/\D/g, '') || '';
-    
-    if (phoneDigits.length !== 10) {
-        this.showNotification('Введите корректный номер телефона (10 цифр)', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.property_type) {
-        this.showNotification('Выберите тип недвижимости', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.address) {
-        this.showNotification('Укажите адрес объекта', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.area || this.newProperty.area <= 0) {
-        this.showNotification('Укажите общую площадь', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.price || this.newProperty.price <= 0) {
-        this.showNotification('Укажите цену', 'error');
-        return;
-    }
-    
-    const propertyToSend = {
-        property_type: this.newProperty.property_type,
-        address: this.newProperty.address,
-        area: parseFloat(this.newProperty.area),
-        price: parseInt(this.newProperty.price),
-        phone: `+7${phoneDigits}`,
-        status: 'active',
-        description: this.newProperty.description || '',
-        photos: this.newProperty.photos || [] // Теперь это URL, а не Base64
-    };
-    
-    // Добавляем дополнительные поля
-    if (this.newProperty.cadastral_number && this.newProperty.cadastral_number !== '48:14:0000000:00') {
-        propertyToSend.cadastral_number = this.newProperty.cadastral_number;
-    }
-    
-    if (this.newProperty.coordinates) {
-        propertyToSend.coordinates = this.newProperty.coordinates;
-    }
-    
-    if (this.newProperty.kitchen_area) {
-        propertyToSend.kitchen_area = parseFloat(this.newProperty.kitchen_area);
-    }
-    
-    if (this.newProperty.rooms) {
-        propertyToSend.rooms = this.newProperty.rooms;
-    }
-    
-    if (this.newProperty.discount_price) {
-        propertyToSend.discount_price = parseInt(this.newProperty.discount_price);
-    }
-    
-    if (this.newProperty.year_built) {
-        propertyToSend.year_built = this.newProperty.year_built;
-    }
-    
-    if (this.newProperty.ceiling_height) {
-        propertyToSend.ceiling_height = this.newProperty.ceiling_height;
-    }
-    
-    if (this.newProperty.window_material) {
-        propertyToSend.window_material = this.newProperty.window_material;
-    }
-    
-    if (this.newProperty.floor) {
-        propertyToSend.floor = this.newProperty.floor;
-    }
-    
-    if (this.newProperty.total_floors) {
-        propertyToSend.total_floors = this.newProperty.total_floors;
-    }
-    
-    if (this.newProperty.repair) {
-        propertyToSend.repair = this.newProperty.repair;
-    }
-    
-    if (this.newProperty.wall_material) {
-        propertyToSend.wall_material = this.newProperty.wall_material;
-    }
-    
-    if (this.newProperty.heating) {
-        propertyToSend.heating = this.newProperty.heating;
-    }
-    
-    if (this.newProperty.elevator) {
-    propertyToSend.elevator = this.newProperty.elevator; // теперь строка, а не массив
-}
-    
-    console.log('📤 Отправка данных:', { ...propertyToSend, photos: `${propertyToSend.photos.length} фото` });
-    
-    this.hideModal('step5Modal');
-    this.showNotification('Публикация...', 'info');
-    
-    try {
-        let response;
-        if (this.currentEditId) {
-            response = await fetch(`/api/properties/${this.currentEditId}`, {
-                method: 'PUT',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify(propertyToSend)
-            });
-        } else {
-            response = await fetch('/api/properties', {
-                method: 'POST',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify(propertyToSend)
-            });
-        }
-        
-        const result = await response.json();
-        
-        if (result.success) {
-            this.showNotification('✅ Объявление опубликовано!', 'success');
-            setTimeout(() => {
-                this.loadMainPage();
-            }, 1500);
-        } else {
-            console.error('❌ Ошибка сервера:', result);
-            this.showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
-        }
-    } catch (error) {
-        console.error('❌ Ошибка сети:', error);
-        this.showNotification('Ошибка сети при публикации', 'error');
-    }
-},
+
 
 // ЗАМЕНИТЕ МЕТОД saveAsDraft НА ЭТОТ:
 
@@ -3011,137 +2876,79 @@ async saveAsDraft() {
         }, 3000);
     },
 
-    async publishProperty() {
-    console.log('📝 Публикация объявления');
-    
-    const phoneInput = document.getElementById('phoneInput')?.value.trim();
-    const phoneDigits = phoneInput?.replace(/\D/g, '') || '';
-    
-    if (phoneDigits.length !== 10) {
-        this.showNotification('Введите корректный номер телефона (10 цифр)', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.property_type) {
-        this.showNotification('Выберите тип недвижимости', 'error');
-        return;
-    }
-    
-    if (!this.newProperty.address) {
-        this.showNotification('Укажите адрес объекта', 'error');
-        return;
-    }
-    
-    // === НОРМАЛИЗАЦИЯ ЧИСЕЛ ===
-    const toNumber = (val) => {
-        if (val === null || val === undefined || val === '') return null;
-        const num = parseFloat(val);
-        return isNaN(num) ? null : num;
-    };
-    
-    const toInt = (val) => {
-        if (val === null || val === undefined || val === '') return null;
-        const num = parseInt(val);
-        return isNaN(num) ? null : num;
-    };
-    
-    const area = toNumber(this.newProperty.area);
-    const price = toInt(this.newProperty.price);
-    const discountPrice = toInt(this.newProperty.discount_price);
-    
-    // === ПРОВЕРКА ОБЯЗАТЕЛЬНЫХ ПОЛЕЙ ===
-    if (!area || area <= 0) {
-        this.showNotification('Укажите общую площадь', 'error');
-        return;
-    }
-    if (!price || price <= 0) {
-        this.showNotification('Укажите цену', 'error');
-        return;
-    }
-    
-    // Базовый объект (ТОЛЬКО ОБЯЗАТЕЛЬНЫЕ ПОЛЯ)
-    const propertyToSend = {
-        property_type: this.newProperty.property_type,
-        address: this.newProperty.address,
-        area: area,
-        price: price,
-        phone: `+7${phoneDigits}`,
-        status: 'active',
-        description: this.newProperty.description || '',
-        photos: this.newProperty.photos || []
-    };
-    
-    // === ДОБАВЛЯЕМ ОСТАЛЬНЫЕ ПОЛЯ, КРОМЕ ПОДОЗРИТЕЛЬНЫХ ===
-    if (this.newProperty.cadastral_number && this.newProperty.cadastral_number !== '48:14:0000000:00') {
-        propertyToSend.cadastral_number = this.newProperty.cadastral_number;
-    }
-    if (this.newProperty.coordinates) {
-        propertyToSend.coordinates = this.newProperty.coordinates;
-    }
-    if (this.newProperty.rooms) {
-        propertyToSend.rooms = this.newProperty.rooms;
-    }
-    if (discountPrice) {
-        propertyToSend.discount_price = discountPrice;
-    }
-    if (this.newProperty.window_material) {
-        propertyToSend.window_material = this.newProperty.window_material;
-    }
-    if (this.newProperty.repair) {
-        propertyToSend.repair = this.newProperty.repair;
-    }
-    if (this.newProperty.wall_material) {
-        propertyToSend.wall_material = this.newProperty.wall_material;
-    }
-    if (this.newProperty.heating) {
-        propertyToSend.heating = this.newProperty.heating;
-    }
-    // === ЛИФТ (ТОЛЬКО ДЛЯ КВАРТИРЫ, МАССИВОМ) ===
-if (this.newProperty.property_type === 'apartment' && this.newProperty.elevator && this.newProperty.elevator !== 'none') {
-    propertyToSend.elevator = [this.newProperty.elevator]; // <-- массив!
-} else {
-    propertyToSend.elevator = null; // или [] если хотите
-}
-    
-    // ⚠️ ВРЕМЕННО УБИРАЕМ ПОДОЗРИТЕЛЬНЫЕ ПОЛЯ:
-    // kitchen_area, year_built, ceiling_height, floor, total_floors
-    
-    console.log('📤 Отправка данных (упрощённый набор):', JSON.stringify(propertyToSend, null, 2));
-    
-    this.hideModal('step5Modal');
-    
-    try {
-        let response;
-        if (this.currentEditId) {
-            response = await fetch(`/api/properties/${this.currentEditId}`, {
-                method: 'PUT',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify(propertyToSend)
-            });
-        } else {
-            response = await fetch('/api/properties', {
-                method: 'POST',
-                headers: window.authManager?.getAuthHeaders() || {},
-                body: JSON.stringify(propertyToSend)
-            });
+        async publishProperty() {
+        console.log('📝 Публикация объявления');
+        
+        // 1. Проверка заполнения обязательных полей
+        if (!this.newProperty.address || !this.newProperty.price || !this.newProperty.property_type) {
+            this.showNotification('Заполните обязательные поля (Тип, Адрес, Цена)', 'error');
+            return;
         }
-        
-        const result = await response.json();
-        
-        if (result.success) {
-            this.showNotification('✅ Объявление опубликовано!', 'success');
+
+        try {
+            // 2. Формируем объект для отправки
+            const propertyData = {
+                property_type: this.newProperty.property_type,
+                address: this.newProperty.address,
+                area: this.newProperty.area || null,
+                price: this.newProperty.price,
+                phone: this.newProperty.phone || null,
+                status: 'active', 
+                description: this.newProperty.description || '',
+                photos: this.newProperty.photos || [],
+                realtor_id: this.currentUser ? this.currentUser.id : null,
+                // Добавляем остальные поля, если они есть в форме
+                coordinates: this.newProperty.coordinates || null,
+                rooms: this.newProperty.rooms || null,
+                floor: this.newProperty.floor || null,
+                total_floors: this.newProperty.total_floors || null,
+                kitchen_area: this.newProperty.kitchen_area || null,
+                cadastral_number: this.newProperty.cadastral_number || null,
+                // Поля, которых нет в новой таблице, но они есть в форме
+                elevator: this.newProperty.elevator || null
+            };
+
+            console.log('📤 Отправка данных в Supabase:', propertyData);
+
+            // 3. Отправляем в Supabase
+            const { data, error } = await window.supabaseClient
+                .from('properties')
+                .insert([propertyData])
+                .select();
+
+            // 4. Обрабатываем ошибку
+            if (error) {
+                console.error('❌ Ошибка БД:', error);
+                this.showNotification('Ошибка при сохранении: ' + error.message, 'error');
+                return;
+            }
+
+            // 5. Успех
+            console.log('✅ Объявление сохранено:', data);
+            this.showNotification('Объявление успешно опубликовано!', 'success');
+            
+            // 6. Очищаем форму и закрываем модалку
+            this.newProperty = {
+                photos: [],
+                address: '',
+                price: '',
+                area: '',
+                description: ''
+            };
+            
+            // Закрываем модальное окно
+            this.closeModal();
+            
+            // 7. Перезагружаем главную страницу, чтобы объявление появилось
             setTimeout(() => {
                 this.loadMainPage();
-            }, 1500);
-        } else {
-            console.error('❌ Ошибка сервера:', result);
-            this.showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
+            }, 500);
+
+        } catch (err) {
+            console.error('❌ Критическая ошибка:', err);
+            this.showNotification('Ошибка сети: ' + err.message, 'error');
         }
-    } catch (error) {
-        console.error('❌ Ошибка сети:', error);
-        this.showNotification('Ошибка сети при публикации', 'error');
-    }
-},
+    },
 
     async saveAsDraft() {
         const phoneInput = document.getElementById('phoneInput')?.value.trim();
