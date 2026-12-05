@@ -3468,38 +3468,40 @@
         border: 2px solid #e2e8f0;
     }
     /* ===== КОНТЕЙНЕР ДЛЯ ДВУХ КОЛОНОК ===== */
-    .property-detail-split {
-        display: flex;
-        gap: 50px;
-        margin-top: 20px;
-        position: relative;
-        align-items: flex-start;
-        justify-content: space-between;
-    }
+  
 
-    /* ===== ЛЕВАЯ КОЛОНКА - ШИРОКАЯ ===== */
-    .property-detail-left {
-        flex: 3;
-        min-width: 0;
-        background: white;
-        border-radius: 20px;
-        padding: 35px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-    }
+  .property-detail-split {
+    display: flex;
+    gap: 40px; 
+    margin-top: 20px;
+    position: relative;
+    align-items: flex-start;
+    max-width: 1800px; /* Расширили контейнер */
+    margin-left: auto;
+    margin-right: auto;
+}
 
-    /* ===== ПРАВАЯ КОЛОНКА - УВЕЛИЧЕННАЯ ШИРИНА ===== */
-    .property-detail-right {
-        width: 420px;
-        position: sticky;
-        top: 100px;
-        align-self: flex-start;
-        background: white;
-        border-radius: 20px;
-        padding: 30px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-        border: 2px solid #e2e8f0;
-        flex-shrink: 0;
-    }
+.property-detail-left {
+    flex: 1; /* Левая часть (фото) занимает всё доступное место */
+    min-width: 0;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.property-detail-right {
+    width: 420px; /* Правая часть (цена) стала шире */
+    flex-shrink: 0;
+    position: sticky;
+    top: 100px;
+    align-self: flex-start;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+}
 
     /* ===== УЛУЧШЕННЫЙ СЛАЙДЕР НА СТРАНИЦЕ ПОДРОБНЕЕ ===== */
     .detail-slider-container-large {

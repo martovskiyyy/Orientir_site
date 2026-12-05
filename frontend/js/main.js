@@ -1366,28 +1366,22 @@ showCadastralModal(serviceType) {
         }
     },
 
-        async loadMyProperties() {
+           async loadMyProperties() {
         try {
-            // Проверяем, что пользователь авторизован
             if (!this.currentUser || !this.currentUser.id) {
                 console.error('Пользователь не авторизован');
                 return;
             }
 
-            // Запрашиваем объявления из Supabase только для текущего риелтора
             const { data: properties, error } = await window.supabaseClient
                 .from('properties')
                 .select('*')
                 .eq('realtor_id', this.currentUser.id)
                 .order('created_at', { ascending: false });
 
-            if (error) {
-                console.error('Ошибка Supabase:', error);
-                throw error;
-            }
+            if (error) throw error;
 
-            // Находим контейнер, куда будем выводить объявления
-            const container = document.getElementById('myPropertiesContainer') || document.getElementById('app-content');
+            const container = document.getElementById('app-content');
             if (!container) return;
 
             if (!properties || properties.length === 0) {
@@ -1395,39 +1389,38 @@ showCadastralModal(serviceType) {
                 return;
             }
 
-            // Очищаем контейнер
-            container.innerHTML = '';
-
-            // Рисуем карточки (используя твой старый метод или напрямую)
-            properties.forEach(prop => {
-                // Если у тебя есть метод createPropertyCard, используем его
-                if (typeof this.createPropertyCard === 'function') {
-                    const card = this.createPropertyCard(prop);
-                    container.appendChild(card);
-                } else {
-                    // Или выводим простым списком, если метода нет
-                    container.innerHTML += `<div style="padding: 10px; border-bottom: 1px solid #ccc;">${prop.address} - ${prop.price} ₽</div>`;
-                }
-            });
-
-            console.log('✅ Мои объявления загружены:', properties);
+                        container.innerHTML = `
+                <div class="my-properties-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">
+                    ${properties.map(prop => `
+                        <div class="my-prop-card" style="background: white; border-radius: 12px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; gap: 15px;">
+                            <img src="${prop.photos && prop.photos[0] ? prop.photos[0] : '/uplouds/logo.png'}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700; font-size: 14px; margin-bottom: 5px;">${prop.address}</div>
+                                <div style="color: #ff9800; font-weight: 700; font-size: 16px; margin-bottom: 10px;">${prop.price} ₽</div>
+                                <div style="display: flex; gap: 8px;">
+                                    <button onclick="mainApp.showPropertyDetail(${prop.id})" style="background: #6c757d; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;"><i class="fas fa-eye"></i> Подробнее</button>
+                                    <button onclick="mainApp.editProperty(${prop.id})" style="background: #ff9800; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;"><i class="fas fa-edit"></i></button>
+                                    <button onclick="mainApp.deleteProperty(${prop.id})" style="background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
 
         } catch (error) {
             console.error('Ошибка загрузки моих объявлений:', error);
-            const container = document.getElementById('myPropertiesContainer') || document.getElementById('app-content');
-            if (container) container.innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки данных</div>';
+            document.getElementById('app-content').innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки данных</div>';
         }
     },
 
-        async loadMyDrafts() {
+            async loadMyDrafts() {
         try {
-            // Проверяем, что пользователь авторизован
             if (!this.currentUser || !this.currentUser.id) {
                 console.error('Пользователь не авторизован');
                 return;
             }
 
-            // Запрашиваем черновики из Supabase (status = 'draft')
             const { data: drafts, error } = await window.supabaseClient
                 .from('properties')
                 .select('*')
@@ -1435,47 +1428,44 @@ showCadastralModal(serviceType) {
                 .eq('status', 'draft')
                 .order('created_at', { ascending: false });
 
-            if (error) {
-                console.error('Ошибка Supabase:', error);
-                throw error;
-            }
+            if (error) throw error;
 
-            // Находим контейнер для вывода (замени ID на свой, если он другой)
-            const container = document.getElementById('draftsContainer') || document.getElementById('app-content');
+            const container = document.getElementById('app-content');
             if (!container) return;
 
-            // Если черновиков нет — показываем сообщение
             if (!drafts || drafts.length === 0) {
                 container.innerHTML = '<div style="text-align: center; padding: 40px;">У вас пока нет черновиков</div>';
                 return;
             }
 
-            // Очищаем контейнер и рисуем карточки
-            container.innerHTML = '';
-            
-            drafts.forEach(draft => {
-                // Если у тебя есть метод для отрисовки черновика — используй его
-                if (typeof this.createDraftCard === 'function') {
-                    const card = this.createDraftCard(draft);
-                    container.appendChild(card);
-                } else {
-                    // Простой вывод, если метода нет (просто для теста)
-                    container.innerHTML += `
-                        <div style="padding: 10px; border-bottom: 1px solid #ccc;">
-                            <span>${draft.address || 'Без адреса'} - ${draft.price || 0} ₽</span>
-                            <button onclick="mainApp.publishDraft(${draft.id})">Опубликовать</button>
-                            <button onclick="mainApp.deleteProperty(${draft.id})">Удалить</button>
-                        </div>
-                    `;
-                }
-            });
-
-            console.log('✅ Черновики загружены:', drafts);
+            container.innerHTML = `
+                <div class="section" style="margin-top: 100px;">
+                    <h2 class="section-title">Черновики</h2>
+                    <div class="my-properties-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">
+                        ${drafts.map(draft => `
+                            <div class="my-prop-card" style="background: white; border-radius: 12px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; gap: 15px; border: 1px solid #e2e8f0;">
+                                <img src="${draft.photos && draft.photos[0] ? draft.photos[0] : '/uplouds/logo.png'}" style="width: 90px; height: 90px; object-fit: cover; border-radius: 8px;">
+                                <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 14px; margin-bottom: 5px; line-height: 1.3;">${draft.address || 'Без адреса'}</div>
+                                        <div style="color: #ff9800; font-weight: 800; font-size: 16px;">${draft.price || 0} ₽</div>
+                                    </div>
+                                    <div style="display: flex; gap: 6px; margin-top: 10px;">
+                                        <button onclick="mainApp.publishDraft(${draft.id})" style="background: #28a745; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; flex: 1;"><i class="fas fa-check"></i> Опубл.</button>
+                                        <button onclick="mainApp.editProperty(${draft.id})" style="background: #ff9800; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;"><i class="fas fa-edit"></i></button>
+                                        <button onclick="mainApp.deleteProperty(${draft.id})" style="background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn-modal-secondary" style="margin-top: 20px; width: 200px;" onclick="mainApp.loadMainPage()">← Назад</button>
+                </div>
+            `;
 
         } catch (error) {
             console.error('Ошибка загрузки черновиков:', error);
-            const container = document.getElementById('draftsContainer') || document.getElementById('app-content');
-            if (container) container.innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки черновиков</div>';
+            document.getElementById('app-content').innerHTML = '<div style="text-align: center; padding: 40px; color: red;">Ошибка загрузки данных</div>';
         }
     },
 
@@ -1783,13 +1773,15 @@ showCadastralModal(serviceType) {
                             <div class="detail-slider-wrapper-pc">
                                 ${slidesHtml}
                             </div>
-                            <button class="detail-slider-btn-pc detail-slider-prev-pc" onclick="mainApp.prevSlidePC()">
-                                <i class="fas fa-chevron-left"></i>
-                            </button>
-                            <button class="detail-slider-btn-pc detail-slider-next-pc" onclick="mainApp.nextSlidePC()">
-                                <i class="fas fa-chevron-right"></i>
-                            </button>
-                            <div class="detail-slider-dots-pc">${dotsHtml}</div>
+                            ${property.photos.length > 1 ? `
+                                <button class="detail-slider-btn-pc detail-slider-prev-pc" onclick="mainApp.prevSlidePC()">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button class="detail-slider-btn-pc detail-slider-next-pc" onclick="mainApp.nextSlidePC()">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                <div class="detail-slider-dots-pc">${dotsHtml}</div>
+                            ` : ''}
                             <div class="detail-slider-count-pc">1 / ${property.photos.length}</div>
                         </div>
                     `;
@@ -1814,13 +1806,15 @@ showCadastralModal(serviceType) {
                                 </div>
                             </div>
                             <div class="detail-slider-overlay">
-                                <button class="detail-slider-btn detail-slider-prev" onclick="mainApp.changeDetailSlide(-1)">
-                                    <i class="fas fa-chevron-left"></i>
-                                </button>
-                                <button class="detail-slider-btn detail-slider-next" onclick="mainApp.changeDetailSlide(1)">
-                                    <i class="fas fa-chevron-right"></i>
-                                </button>
-                                <div class="detail-slider-nav">${dots}</div>
+                                ${property.photos.length > 1 ? `
+                                    <button class="detail-slider-btn detail-slider-prev" onclick="mainApp.changeDetailSlide(-1)">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button class="detail-slider-btn detail-slider-next" onclick="mainApp.changeDetailSlide(1)">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                    <div class="detail-slider-nav">${dots}</div>
+                                ` : ''}
                                 <div class="detail-slider-count">1 / ${property.photos.length}</div>
                             </div>
                         </div>
@@ -3055,27 +3049,39 @@ async saveAsDraft() {
         return data[0]; // Возвращаем созданное объявление
     },
 
-        async updateProperty(id, propertyData) {
-        if (!this.currentUser || !this.currentUser.id) {
-            throw new Error('Пользователь не авторизован');
+            async updateProperty(id, propertyData) {
+        try {
+            console.log(`📤 Обновление объявления ID: ${id}`);
+
+            // Обновляем данные в Supabase по ID
+            const { data, error } = await window.supabaseClient
+                .from('properties')
+                .update({
+                    ...propertyData,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', id)
+                .eq('realtor_id', this.currentUser.id) // Меняем только своё
+                .select();
+
+            if (error) {
+                console.error('❌ Ошибка Supabase при обновлении:', error);
+                throw new Error(error.message);
+            }
+
+            console.log('✅ Объявление успешно обновлено:', data);
+            
+            // Закрываем модалку
+            const modal = document.getElementById('editModal');
+            if (modal) modal.style.display = 'none';
+            
+            // Перезагружаем главную страницу
+            this.loadMainPage();
+
+        } catch (error) {
+            console.error('Ошибка обновления:', error);
+            alert('Ошибка при обновлении объявления: ' + error.message);
         }
-
-        const { data, error } = await window.supabaseClient
-            .from('properties')
-            .update({
-                ...propertyData,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', id)
-            .eq('realtor_id', this.currentUser.id) // Меняем только своё
-            .select();
-
-        if (error) {
-            console.error('Ошибка Supabase при обновлении:', error);
-            throw new Error(error.message);
-        }
-
-        return data[0];
     },
 
         async deleteProperty(id) {
@@ -3099,7 +3105,9 @@ async saveAsDraft() {
 
         async editProperty(id) {
         try {
-            // 1. Загружаем данные объявления из Supabase
+            console.log(`📥 Загрузка объявления для редактирования (ID: ${id})...`);
+
+            // 1. Загружаем данные из Supabase
             const { data: property, error } = await window.supabaseClient
                 .from('properties')
                 .select('*')
@@ -3107,42 +3115,82 @@ async saveAsDraft() {
                 .single();
 
             if (error || !property) {
-                console.error('Ошибка загрузки объявления для редактирования:', error);
+                console.error('Ошибка загрузки объявления:', error);
                 alert('Не удалось загрузить объявление');
                 return;
             }
 
-            // 2. Защита: редактировать может только владелец или админ
+            // 2. Проверка прав (только владелец или админ)
             if (!this.currentUser || (this.currentUser.id !== property.realtor_id && this.currentUser.role !== 'admin')) {
                 alert('У вас нет прав на редактирование этого объявления');
                 return;
             }
 
-            // 3. Заполняем объект newProperty данными из базы
+            // 3. Сохраняем данные в память (нужно для сохранения)
             this.newProperty = {
-                ...property, // Копируем все поля (цена, адрес, фото и т.д.)
-                photos: property.photos || [] // Убедимся, что массив фото есть
+                ...property,
+                photos: property.photos || []
             };
-            
-            // Запоминаем ID, чтобы при сохранении знать, что обновлять
             this.editingPropertyId = property.id;
 
-            // 4. Открываем модалку
-            const modal = document.getElementById('addPropertyModal');
-            if (modal) modal.style.display = 'flex'; // (или 'block', в зависимости от твоих стилей)
+            // 4. Заполняем поля в модальном окне (editModal)
+            const addressInput = document.getElementById('editAddressInput');
+            const priceInput = document.getElementById('editPriceInput');
+            const areaInput = document.getElementById('editAreaInput');
+            const descInput = document.getElementById('editDescriptionInput');
 
-            // 5. Обновляем интерфейс формы
-            if (typeof this.renderPhotos === 'function') this.renderPhotos();
-            if (typeof this.updateFormFields === 'function') this.updateFormFields(); // Если есть такая функция
-            
-            console.log('✅ Форма редактирования заполнена данными:', property);
+            if (addressInput) addressInput.value = property.address || '';
+            if (priceInput) priceInput.value = property.price || '';
+            if (areaInput) areaInput.value = property.area || '';
+            if (descInput) descInput.value = property.description || '';
+
+            // 5. Если у тебя есть функция отрисовки фото (миниатюр), вызываем её
+            if (typeof this.renderPhotos === 'function') {
+                this.renderPhotos(); 
+            }
+
+            // 6. Открываем модальное окно редактирования
+            const modal = document.getElementById('editModal');
+            if (modal) {
+                modal.style.display = 'flex'; // Открываем окно
+            } else {
+                console.error('Модальное окно editModal не найдено в HTML!');
+            }
+
+            console.log('✅ Форма редактирования успешно заполнена:', property);
 
         } catch (error) {
             console.error('Ошибка при открытии редактирования:', error);
             alert('Произошла ошибка при загрузке объявления');
         }
     },
+        async saveEditedProperty() {
+        if (!this.editingPropertyId) return;
 
+        // Собираем новые данные из полей
+        const updatedData = {
+            address: document.getElementById('editAddressInput').value,
+            price: document.getElementById('editPriceInput').value,
+            area: document.getElementById('editAreaInput').value,
+            description: document.getElementById('editDescriptionInput').value
+        };
+
+        try {
+            // Отправляем в Supabase (функция updateProperty у нас уже есть)
+            await this.updateProperty(this.editingPropertyId, updatedData);
+            
+            // Закрываем окно
+            const modal = document.getElementById('editModal');
+            if (modal) modal.style.display = 'none';
+            
+            // Обновляем список на главной
+            this.loadMainPage(); 
+
+        } catch (error) {
+            console.error('Ошибка при сохранении:', error);
+            alert('Не удалось сохранить изменения: ' + error.message);
+        }
+    },
     async editDraft(id) {
         this.currentDraftId = id;
         this.currentEditId = null;

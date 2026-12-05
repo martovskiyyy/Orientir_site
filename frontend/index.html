@@ -657,7 +657,36 @@
         </div>
     </div>
 
-    <!-- Модальное окно для шаринга -->
+    <!-- Модал    <!-- Модальное окно редактирования -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header"><span>Редактирование объявления</span></div>
+            <div class="edit-modal-body" id="editFormContent" style="max-height: 70vh; overflow-y: auto; padding: 20px;">
+                
+                <div class="input-group">
+                    <label class="input-label">Адрес</label>
+                    <input type="text" class="input-field" id="editAddressInput">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Цена (₽)</label>
+                    <input type="number" class="input-field" id="editPriceInput">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Площадь (м²)</label>
+                    <input type="number" class="input-field" id="editAreaInput" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Описание</label>
+                    <textarea class="description-textarea" id="editDescriptionInput"></textarea>
+                </div>
+                
+                <div class="modal-buttons" style="margin-top: 30px;">
+                    <button class="btn-modal-primary" onclick="mainApp.saveEditedProperty()">Сохранить изменения</button>
+                    <button class="btn-modal-secondary" onclick="document.getElementById('editModal').style.display='none'">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="modal" id="shareModal">
         <div class="modal-share-content">
             <div class="modal-share-header">
