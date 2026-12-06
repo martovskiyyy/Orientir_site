@@ -6655,21 +6655,15 @@
 .photo-item img {
     pointer-events: none; /* Чтобы картинка не мешала захватывать блок мышкой */
 }
-    /* Контейнер логотипа */
-    .nav-logo {
-        display: flex;
-        align-items: center;
-        gap: 0px;
-        height: 70px; /* Увеличили высоту контейнера */
-    }
+   
 
     /* Сама картинка (логотип) */
     .logo-avatar {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 45px;  /* Ширина картинки */
-        height: 45px; /* Высота картинки (сделали почти как высота текста) */
+        width: 40px;  /* Ширина картинки */
+        height: 40px; /* Высота картинки (сделали почти как высота текста) */
         background: transparent;
         border: none;
         overflow: visible; /* Разрешаем картинке выходить за края, если нужно */
