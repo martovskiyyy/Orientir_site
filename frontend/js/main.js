@@ -2606,6 +2606,14 @@ selectPropertyType(type, element) {
 },
 
     nextToStep3() {
+                if (this.editingPropertyId && this.newProperty) {
+            if (document.getElementById('areaInput')) document.getElementById('areaInput').value = this.newProperty.area || '';
+            if (document.getElementById('originalPriceInput')) document.getElementById('originalPriceInput').value = this.newProperty.price || '';
+            if (document.getElementById('discountPriceInput')) document.getElementById('discountPriceInput').value = this.newProperty.discount_price || '';
+            
+            // Отрисовываем фото, которые уже есть
+            if (typeof this.renderPhotos === 'function') this.renderPhotos();
+        }
     const address = document.getElementById('addressInput')?.value.trim();
     if (!address) {
         alert('Введите адрес объекта');
