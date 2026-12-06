@@ -78,35 +78,10 @@ totalSlidesPC: 0,
             reader.onerror = (error) => reject(error);
         });
     },
-goToDetailSlidePC(index) {
-    const slides = document.querySelectorAll('.detail-slide-pc');
-    const dots = document.querySelectorAll('.detail-slider-dot');
-    const count = document.querySelector('.detail-slider-count-pc');
-    
-    if (!slides.length) return;
-    
-    slides.forEach(s => s.classList.remove('active'));
-    if (dots.length) dots.forEach(d => d.classList.remove('active'));
-    
-    this.currentSlidePC = index;
-    slides[index].classList.add('active');
-    if (dots.length && dots[index]) dots[index].classList.add('active');
-    if (count) count.textContent = `${index + 1} / ${slides.length}`;
-},
-
-
-
-   nextSlidePC() {
-        // Если дошли до конца, переключаем на первое фото (индекс 0)
-        if (this.currentDetailSlide >= this.propertyPhotos.length - 1) {
-            this.currentDetailSlide = 0;
-        } else {
-            this.currentDetailSlide++;
-        }
-        this.updateSlidePC(); // Или как у тебя называется функция обновления
-    },
-prevSlidePC() {
-        // Если на первом фото, переключаем на последнее
+    // --- ЛОГИКА СЛАЙДЕРА ДЛЯ ПК ---
+    prevSlidePC() {
+        if (!this.propertyPhotos || this.propertyPhotos.length <= 1) return;
+        // Если на первом фото, перекидываем на последнее
         if (this.currentDetailSlide <= 0) {
             this.currentDetailSlide = this.propertyPhotos.length - 1;
         } else {
@@ -114,6 +89,63 @@ prevSlidePC() {
         }
         this.updateSlidePC();
     },
+
+    nextSlidePC() {
+        if (!this.propertyPhotos || this.propertyPhotos.length <= 1) return;
+        // Если на последнем фото, перекидываем на первое
+        if (this.currentDetailSlide >= this.propertyPhotos.length - 1) {
+            this.currentDetailSlide = 0;
+        } else {
+            this.currentDetailSlide++;
+        }
+        this.updateSlidePC();
+    },
+
+    goToDetailSlidePC(index) {
+        if (!this.propertyPhotos || this.propertyPhotos.length <= 1) return;
+        this.currentDetailSlide = index;
+        this.updateSlidePC();
+    },
+
+    updateSlidePC() {
+        // Находим все слайды и точки
+        const slides = document.querySelectorAll('.detail-slide-pc');
+        const dots = document.querySelectorAll('.detail-slider-dots-pc .detail-slider-dot');
+        const counter = document.querySelector('.detail-slider-count-pc');
+
+        if (slides.length === 0) return;
+
+        // Скрываем все, показываем только текущий
+        slides.forEach((slide, index) => {
+            if (index === this.currentDetailSlide) {
+                slide.classList.add('active');
+                slide.style.opacity = '1';
+                slide.style.zIndex = '2';
+            } else {
+                slide.classList.remove('active');
+                slide.style.opacity = '0';
+                slide.style.zIndex = '1';
+            }
+        });
+
+        // Обновляем точки
+        dots.forEach((dot, index) => {
+            if (index === this.currentDetailSlide) {
+                dot.classList.add('active');
+            } else {
+                dot.classList.remove('active');
+            }
+        });
+
+        // Обновляем счетчик (например, 2 / 5)
+        if (counter) {
+            counter.textContent = `${this.currentDetailSlide + 1} / ${this.propertyPhotos.length}`;
+        }
+    },
+
+
+   
+
     currentDraftId: null,
     currentEditId: null,
     sliderItems: [],
@@ -382,35 +414,31 @@ getRoomsText(rooms) {
     },
 // main.js - заменить методы шаринга
 
-async shareProperty() {
-    const propertyId = this.currentPropertyId;
-    if (!propertyId) return;
-    
-    const longUrl = `${window.location.origin}/property/${propertyId}`;
-    
-    // Используем clck.ru для сокращения (бесплатно, без превью)
-    try {
-        const response = await fetch(`https://clck.ru/--?url=${encodeURIComponent(longUrl)}`);
-        const shortUrl = await response.text();
-        
+    async shareProperty() {
+        // Получаем текущую ссылку
+        const shareUrl = window.location.href;
+        const shareTitle = document.title || 'ОРИЕНТИР';
+
+        // Проверяем, поддерживает ли устройство нативный шаринг (телефоны)
         if (navigator.share) {
-            await navigator.share({ url: shortUrl });
+            try {
+                await navigator.share({
+                    title: shareTitle,
+                    url: shareUrl
+                });
+            } catch (err) {
+                // Если пользователь закрыл меню, ничего не делаем
+            }
         } else {
-            await navigator.clipboard.writeText(shortUrl);
-            this.showNotification('Короткая ссылка скопирована!', 'success');
+            // Если это ПК, копируем ссылку
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                this.showNotification('Ссылка скопирована!', 'success');
+            } catch (err) {
+                alert('Не удалось скопировать ссылку. Вот она: ' + shareUrl);
+            }
         }
-    } catch (error) {
-        // Если сокращение не работает - отправляем длинную ссылку
-        this.showNotification('Ошибка сокращения ссылки', 'error');
-    }
-},
-// main.js - заменить метод injectMobileDetailNav
-
-// main.js - метод injectMobileDetailNav (исправленный)
-
-
-// main.js - добавить метод для управления кнопками слайдера на мобилках
-
+    },
 initMobileSliderButtons() {
     const isMobile = window.innerWidth <= 768;
     if (!isMobile) return;
@@ -1376,8 +1404,26 @@ showCadastralModal(serviceType) {
             counter.textContent = `${newIndex + 1}/${photos.length}`;
         }
     },
+        async deleteAndNotify(id) {
+        try {
+            // 1. Сразу вызываем функцию удаления из базы
+            await this.deleteProperty(id);
+            
+            // 2. Показываем зеленое уведомление
+            this.showNotification('Объявление успешно удалено!', 'success');
+            
+            // 3. Обновляем список моих объявлений, чтобы карточка исчезла
+            this.loadMyProperties();
+            
+        } catch (error) {
+            console.error('Ошибка удаления:', error);
+            this.showNotification('Не удалось удалить объявление', 'error');
+        }
+    },
+                async loadMyProperties() {
+        // Прокручиваем страницу в самый верх при открытии
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
-               async loadMyProperties() {
         try {
             if (!this.currentUser || !this.currentUser.id) {
                 console.error('Пользователь не авторизован');
@@ -1396,15 +1442,16 @@ showCadastralModal(serviceType) {
             if (!container) return;
 
             if (!properties || properties.length === 0) {
-                container.innerHTML = '<div style="text-align: center; padding: 40px;">У вас пока нет объявлений</div>';
+                container.innerHTML = '<div style="text-align: center; padding: 40px; margin-top: 100px;">У вас пока нет объявлений</div>';
                 return;
             }
 
-            // Рисуем в точности как на твоем скриншоте
+            // Рисуем красивый интерфейс
             container.innerHTML = `
                 <div class="main-content" style="margin-top: 120px;">
                     <div class="section" style="background: transparent; box-shadow: none; padding: 0;">
                         
+                        <!-- Заголовок -->
                         <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 30px;">
                             <div style="width: 50px; height: 50px; background: #ff9800; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px;">
                                 <i class="fas fa-chart-line"></i>
@@ -1412,17 +1459,14 @@ showCadastralModal(serviceType) {
                             <h2 style="font-size: 28px; font-weight: 800; margin: 0; color: #1a202c;">Мои объявления</h2>
                         </div>
 
+                        <!-- Сетка карточек -->
                         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px;">
                             ${properties.map(prop => {
-                                // Вычисляем скидку
                                 const hasDiscount = prop.discount_price && prop.discount_price < prop.price;
                                 const displayPrice = hasDiscount ? prop.discount_price : prop.price;
                                 const discountPercent = hasDiscount ? Math.round((1 - prop.discount_price / prop.price) * 100) : 0;
-                                
-                                // Заглушка, если нет фото
                                 const imgUrl = prop.photos && prop.photos[0] ? prop.photos[0] : '/uplouds/logo.png';
 
-                                // Определяем иконку и текст типа недвижимости
                                 let typeName = 'Недвижимость';
                                 if (prop.property_type === 'house') typeName = 'Дом';
                                 if (prop.property_type === 'apartment') typeName = 'Квартира';
@@ -1432,7 +1476,8 @@ showCadastralModal(serviceType) {
                                 if (prop.property_type === 'ons') typeName = 'ОНС';
 
                                 return `
-                                    <div class="property-card" style="background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column;">
+                                    <!-- Клик по всей карточке открывает подробности -->
+                                    <div class="property-card" onclick="mainApp.showPropertyDetail(${prop.id})" style="cursor: pointer; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column;">
                                         
                                         <!-- Картинка и плашка -->
                                         <div style="position: relative; height: 220px; width: 100%;">
@@ -1460,12 +1505,13 @@ showCadastralModal(serviceType) {
                                                 <div style="height: 1px; background: #e2e8f0; margin-bottom: 15px;"></div>
 
                                                 <div style="display: flex; gap: 10px;">
-                                                    <button onclick="mainApp.editProperty(${prop.id})" style="flex: 1; background: #ff9800; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                                                        <i class="fas fa-edit"></i> Редактировать
+                                                    <!-- event.stopPropagation() не дает клику по кнопке открыть карточку -->
+                                                    <button onclick="event.stopPropagation(); mainApp.showPropertyDetail(${prop.id})" style="flex: 1; background: #ff9800; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                                        <i class="fas fa-eye"></i> Подробнее
                                                     </button>
-                                                    <button onclick="mainApp.deleteProperty(${prop.id})" style="flex: 1; background: #dc3545; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                                                        <i class="fas fa-trash"></i> Удалить
-                                                    </button>
+                                                    <button onclick="event.stopPropagation(); mainApp.deleteAndNotify(${prop.id})" style="flex: 1; background: #dc3545; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+    <i class="fas fa-trash"></i> Удалить
+</button>
                                                 </div>
                                             </div>
                                         </div>
@@ -2040,12 +2086,17 @@ showCadastralModal(serviceType) {
                 </div>
             `;
 
-            document.getElementById('app-content').innerHTML = html;
+             document.getElementById('app-content').innerHTML = html;
+            
+            // СОХРАНЯЕМ ФОТО И СБРАСЫВАЕМ СЛАЙДЕР
+            this.propertyPhotos = property.photos || [];
+            this.currentDetailSlide = 0;
+            
             this.initPhotoSwipe();
             this.initMobileSliderButtons();
-            if (property.photos && property.photos.length > 1) {
-                this.currentDetailSlide = 0;
-            }
+            
+            // Обновляем ПК-слайдер на первый кадр
+            this.updateSlidePC();
             
             const descElement = document.getElementById('descriptionText');
             if (descElement && descElement.textContent.length > 300) {
@@ -2610,6 +2661,12 @@ selectPropertyType(type, element) {
             if (document.getElementById('areaInput')) document.getElementById('areaInput').value = this.newProperty.area || '';
             if (document.getElementById('originalPriceInput')) document.getElementById('originalPriceInput').value = this.newProperty.price || '';
             if (document.getElementById('discountPriceInput')) document.getElementById('discountPriceInput').value = this.newProperty.discount_price || '';
+            if (typeof this.renderPhotos === 'function') this.renderPhotos(); // Отрисовка старых фото
+        }
+                if (this.editingPropertyId && this.newProperty) {
+            if (document.getElementById('areaInput')) document.getElementById('areaInput').value = this.newProperty.area || '';
+            if (document.getElementById('originalPriceInput')) document.getElementById('originalPriceInput').value = this.newProperty.price || '';
+            if (document.getElementById('discountPriceInput')) document.getElementById('discountPriceInput').value = this.newProperty.discount_price || '';
             
             // Отрисовываем фото, которые уже есть
             if (typeof this.renderPhotos === 'function') this.renderPhotos();
@@ -3011,7 +3068,7 @@ async saveAsDraft() {
         }, 3000);
     },
 
-        async publishProperty() {
+            async publishProperty() {
         console.log('📝 Публикация объявления');
         
         // 1. Проверка заполнения обязательных полей
@@ -3021,17 +3078,17 @@ async saveAsDraft() {
         }
 
         try {
-            // 2. Формируем объект для отправки
+            // 2. Формируем объект с данными (общий для создания и обновления)
             const propertyData = {
                 property_type: this.newProperty.property_type,
                 address: this.newProperty.address,
                 area: this.newProperty.area || null,
                 price: this.newProperty.price,
+                discount_price: this.newProperty.discount_price || null,
                 phone: this.newProperty.phone || null,
                 status: 'active', 
                 description: this.newProperty.description || '',
                 photos: this.newProperty.photos || [],
-                realtor_id: this.currentUser ? this.currentUser.id : null,
                 coordinates: this.newProperty.coordinates || null,
                 rooms: this.newProperty.rooms || null,
                 floor: this.newProperty.floor || null,
@@ -3041,26 +3098,46 @@ async saveAsDraft() {
                 elevator: this.newProperty.elevator || null
             };
 
-            console.log('📤 Отправка данных в Supabase:', propertyData);
+            // ==========================================
+            // РЕЖИМ РЕДАКТИРОВАНИЯ (ОБНОВЛЯЕМ СТАРОЕ)
+            // ==========================================
+            if (this.editingPropertyId) {
+                console.log('📤 Обновление существующего объявления ID:', this.editingPropertyId);
 
-            // 3. Отправляем в Supabase
-            const { data, error } = await window.supabaseClient
-                .from('properties')
-                .insert([propertyData])
-                .select();
+                const { error } = await window.supabaseClient
+                    .from('properties')
+                    .update(propertyData)
+                    .eq('id', this.editingPropertyId)
+                    .eq('realtor_id', this.currentUser.id); // Защита: только своё
 
-            // 4. Обрабатываем ошибку
-            if (error) {
-                console.error('❌ Ошибка БД:', error);
-                this.showNotification('Ошибка при сохранении: ' + error.message, 'error');
-                return;
+                if (error) throw error;
+
+                this.showNotification('Объявление успешно обновлено!', 'success');
+                this.editingPropertyId = null; // Сбрасываем режим редактирования
+
+            } 
+            // ==========================================
+            // РЕЖИМ СОЗДАНИЯ (СОЗДАЕМ НОВОЕ)
+            // ==========================================
+            else {
+                console.log('📤 Создание нового объявления');
+                
+                propertyData.realtor_id = this.currentUser ? this.currentUser.id : null;
+
+                const { data, error } = await window.supabaseClient
+                    .from('properties')
+                    .insert([propertyData])
+                    .select();
+
+                if (error) throw error;
+                
+                this.showNotification('Объявление успешно опубликовано!', 'success');
             }
 
-            // 5. Успех
-            console.log('✅ Объявление сохранено:', data);
-            this.showNotification('Объявление успешно опубликовано!', 'success');
-            
-            // 6. Очищаем форму
+            // ==========================================
+            // ОЧИСТКА И ЗАКРЫТИЕ ОКОН (ОБЩЕЕ ДЛЯ ДВУХ РЕЖИМОВ)
+            // ==========================================
+            // Очищаем форму
             this.newProperty = {
                 photos: [],
                 address: '',
@@ -3069,21 +3146,20 @@ async saveAsDraft() {
                 description: ''
             };
             
-            // 7. Принудительно закрываем модальные окна
-            const modal = document.getElementById('step5Modal');
-            if (modal) modal.style.display = 'none';
-            
-            const addModal = document.getElementById('addPropertyModal');
-            if (addModal) addModal.style.display = 'none';
+            // Принудительно закрываем все модальные окна шагов
+            ['step1Modal', 'step2Modal', 'step3Modal', 'step4Modal', 'step5Modal'].forEach(id => {
+                const m = document.getElementById(id);
+                if (m) m.style.display = 'none';
+            });
 
-            // 8. Перезагружаем главную страницу, чтобы объявление появилось
+            // Перезагружаем главную страницу через полсекунды
             setTimeout(() => {
                 this.loadMainPage();
             }, 500);
 
         } catch (err) {
-            console.error('❌ Критическая ошибка:', err);
-            this.showNotification('Ошибка сети: ' + err.message, 'error');
+            console.error('❌ Критическая ошибка при публикации:', err);
+            this.showNotification('Ошибка при сохранении: ' + err.message, 'error');
         }
     },
 
