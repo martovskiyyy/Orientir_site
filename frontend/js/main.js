@@ -1422,9 +1422,10 @@ showCadastralModal(serviceType) {
     },
                 async loadMyProperties() {
         // Прокручиваем страницу в самый верх при открытии
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo(0, 0); 
 
         try {
+            
             if (!this.currentUser || !this.currentUser.id) {
                 console.error('Пользователь не авторизован');
                 return;
@@ -1534,7 +1535,9 @@ showCadastralModal(serviceType) {
     },
 
             async loadMyDrafts() {
+                window.scrollTo(0, 0); 
         try {
+            
             if (!this.currentUser || !this.currentUser.id) {
                 console.error('Пользователь не авторизован');
                 return;
@@ -2924,32 +2927,77 @@ async handlePhotosUpload(event) {
     }
 },
 
-renderPhotos() {
-    const container = document.getElementById('photosContainer');
-    if (!container) return;
-    
-    container.innerHTML = '';
-    
-    this.newProperty.photos.forEach((url, index) => {
-        const photoItem = document.createElement('div');
-        photoItem.className = 'photo-item';
-        photoItem.innerHTML = `
-            <img src="${url}" style="width: 100%; height: 100%; object-fit: cover;">
-            <button class="delete-photo" onclick="mainApp.deletePhoto(${index})">
-                <i class="fas fa-times"></i>
-            </button>
-        `;
-        container.appendChild(photoItem);
-    });
-    
-    if (this.newProperty.photos.length < 10) {
-        const addBtn = document.createElement('div');
-        addBtn.className = 'photo-upload-btn';
-        addBtn.onclick = () => document.getElementById('photoUpload').click();
-        addBtn.innerHTML = '<i class="fas fa-camera fa-2x"></i><span>Добавить фото</span>';
-        container.appendChild(addBtn);
-    }
-},
+    renderPhotos() {
+        const container = document.getElementById('photosContainer');
+        if (!container) return;
+
+        // Оставляем только кнопку добавления фото, удаляем старые миниатюры
+        const uploadBtn = container.querySelector('.photo-upload-btn');
+        container.innerHTML = '';
+        if (uploadBtn) container.appendChild(uploadBtn);
+
+        if (!this.newProperty.photos || this.newProperty.photos.length === 0) return;
+
+        // Отрисовываем каждое фото
+        this.newProperty.photos.forEach((photoUrl, index) => {
+            const photoDiv = document.createElement('div');
+            photoDiv.className = 'photo-item';
+            // Включаем перетаскивание
+            photoDiv.draggable = true;
+            // Запоминаем индекс
+            photoDiv.dataset.index = index;
+            
+            photoDiv.innerHTML = `
+                <img src="${photoUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; cursor: grab;">
+                <button class="delete-photo" onclick="mainApp.removePhoto(${index})" title="Удалить">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+
+            // Добавляем обработчики для Drag-and-Drop
+            photoDiv.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', index);
+                photoDiv.style.opacity = '0.5';
+            });
+
+            photoDiv.addEventListener('dragend', () => {
+                photoDiv.style.opacity = '1';
+            });
+
+            photoDiv.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Разрешаем бросок
+                photoDiv.style.border = '2px dashed #ff9800'; // Подсветка
+            });
+
+            photoDiv.addEventListener('dragleave', () => {
+                photoDiv.style.border = 'none';
+            });
+
+            photoDiv.addEventListener('drop', (e) => {
+                e.preventDefault();
+                photoDiv.style.border = 'none';
+                
+                const fromIndex = parseInt(e.dataTransfer.getData('text/plain'));
+                const toIndex = index;
+
+                if (fromIndex !== toIndex) {
+                    // Меняем фото местами в массиве
+                    const movedPhoto = this.newProperty.photos.splice(fromIndex, 1)[0];
+                    this.newProperty.photos.splice(toIndex, 0, movedPhoto);
+                    
+                    // Перерисовываем, чтобы сохранить новый порядок
+                    this.renderPhotos();
+                }
+            });
+
+            // Добавляем в контейнер (перед кнопкой добавления)
+            if (uploadBtn) {
+                container.insertBefore(photoDiv, uploadBtn);
+            } else {
+                container.appendChild(photoDiv);
+            }
+        });
+    },
 
 async deletePhoto(index) {
     this.newProperty.photos.splice(index, 1);

@@ -6637,3 +6637,58 @@
         gap: 2px; /* Уменьшили расстояние между картинкой и текстом, чтобы были ближе */
         height: 60px; /* Увеличили высоту контейнера */
     }
+    /* Стили для перетаскивания фото */
+.photo-item {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f7fafc;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.photo-item:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.photo-item img {
+    pointer-events: none; /* Чтобы картинка не мешала захватывать блок мышкой */
+}
+    /* Контейнер логотипа */
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        gap: 0px;
+        height: 70px; /* Увеличили высоту контейнера */
+    }
+
+    /* Сама картинка (логотип) */
+    .logo-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 45px;  /* Ширина картинки */
+        height: 45px; /* Высота картинки (сделали почти как высота текста) */
+        background: transparent;
+        border: none;
+        overflow: visible; /* Разрешаем картинке выходить за края, если нужно */
+    }
+    
+    .logo-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain; /* Сохраняет пропорции картинки */
+        transform: scale(1.3); /* Чуть-чуть увеличиваем визуально */
+    }
+
+    /* Текст ОРИЕНТИР */
+    .logo-title {
+        font-size: 40px; /* Увеличили текст (было 36px) */
+        font-weight: 800;
+        color: white;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        line-height: 1;
+        margin-left: 10px; /* Отступ от картинки до текста */
+    }
