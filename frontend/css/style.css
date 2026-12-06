@@ -6695,4 +6695,64 @@
     white-space: nowrap; /* Запрещаем переносить "1 комната" */
 }
 
-  
+  /* Блок характеристик (как на Авито) */
+.property-characteristics {
+    margin: 30px 0;
+    padding: 0; /* Убрали лишние отступы */
+    background: transparent; /* Убрали серый фон */
+    border-left: none; /* Убрали оранжевую полосу */
+}
+
+.property-characteristics .section-subtitle {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a202c;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Сетка: 2 колонки на ПК, 1 на телефоне */
+.characteristics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px 40px; /* Отступы между строками и колонками */
+    margin-top: 15px;
+}
+
+/* Одна строчка характеристики */
+.characteristic-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 0; /* Убрали плашки, оставили только отступы */
+    background: transparent; 
+    border-bottom: 1px dashed #e2e8f0; /* Тонкая пунктирная линия, как на Авито */
+    box-shadow: none;
+    border-radius: 0;
+    gap: 5px;
+}
+
+.characteristic-label {
+    font-weight: 400;
+    color: #718096; /* Серый цвет текста слева */
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.characteristic-value {
+    font-weight: 500;
+    color: #1a202c; /* Черный текст справа */
+    font-size: 15px;
+    text-align: right;
+    margin-left: auto; /* Прижимает значение вправо */
+    white-space: nowrap;
+}
+
+/* Мобильная версия */
+@media (max-width: 768px) {
+    .characteristics-grid {
+        grid-template-columns: 1fr; /* На телефоне в одну колонку */
+        gap: 8px;
+    }
+}

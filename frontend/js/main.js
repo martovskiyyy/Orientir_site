@@ -414,26 +414,21 @@ getRoomsText(rooms) {
     },
 // main.js - заменить методы шаринга
 
-    async shareProperty() {
-        // Получаем текущую ссылку
-        const shareUrl = window.location.href;
+        async shareProperty() {
+        const propertyId = this.currentPropertyId; 
+        
+        // Формируем красивую ссылку: https://orientir48.ru/p/35
+        const shareUrl = `${window.location.origin}/p/${propertyId}`;
         const shareTitle = document.title || 'ОРИЕНТИР';
 
-        // Проверяем, поддерживает ли устройство нативный шаринг (телефоны)
         if (navigator.share) {
             try {
-                await navigator.share({
-                    title: shareTitle,
-                    url: shareUrl
-                });
-            } catch (err) {
-                // Если пользователь закрыл меню, ничего не делаем
-            }
+                await navigator.share({ title: shareTitle, url: shareUrl });
+            } catch (err) {}
         } else {
-            // Если это ПК, копируем ссылку
             try {
                 await navigator.clipboard.writeText(shareUrl);
-                this.showNotification('Ссылка скопирована!', 'success');
+                this.showNotification('Ссылка скопирована в буфер обмена!', 'success');
             } catch (err) {
                 alert('Не удалось скопировать ссылку. Вот она: ' + shareUrl);
             }
@@ -479,35 +474,42 @@ initMobileSliderButtons() {
     });
 },
 // Добавьте этот метод в объект MainApp
-initRouting() {
-    // Обработка ссылок вида /property/:id
+initRouting() {    // Обработка ссылок на объявления (и новых /p/35, и старых /property/35)
     const path = window.location.pathname;
-    const match = path.match(/^\/property\/(\d+)$/);
     
-    if (match && match[1]) {
-        const propertyId = parseInt(match[1]);
-        // Ждем, пока загрузится пользователь, потом показываем объявление
+    // Ищем совпадение либо с /p/123, либо с /property/123
+    const matchNew = path.match(/^\/p\/(\d+)$/);
+    const matchOld = path.match(/^\/property\/(\d+)$/);
+    
+    const propertyId = matchNew ? parseInt(matchNew[1]) : (matchOld ? parseInt(matchOld[1]) : null);
+
+    if (propertyId) {
+        // Если ссылка ведет на объявление, ждем загрузки пользователя и показываем его
         const checkUserAndShow = setInterval(() => {
+            // Ждем, пока authManager инициализируется
             if (window.authManager && window.authManager.currentUser !== undefined) {
                 clearInterval(checkUserAndShow);
                 this.showPropertyDetail(propertyId);
-                // Обновляем URL без перезагрузки страницы
-                window.history.replaceState({}, '', `/property/${propertyId}`);
+                
+                // Обновляем URL на красивый формат /p/35, чтобы в адресной строке было красиво
+                // (если человек зашел по старой ссылке /property/35)
+                window.history.replaceState({}, '', `/p/${propertyId}`);
             }
         }, 100);
         
-        // Таймаут на случай, если пользователь не загрузился
+        // Запасной вариант: если через 2 секунды пользователь так и не загрузился
         setTimeout(() => {
             clearInterval(checkUserAndShow);
             if (!this.currentUser) {
                 this.showPropertyDetail(propertyId);
+                window.history.replaceState({}, '', `/p/${propertyId}`);
             }
         }, 2000);
+        
     } else {
-        // Обычная загрузка главной
+        // Обычная загрузка главной страницы (если нет ссылки на объявление)
         this.loadMainPage();
-    }
-},
+    }},
 
 // Обновите метод init, чтобы вызывать initRouting
 init() {
@@ -1775,14 +1777,14 @@ showCadastralModal(serviceType) {
                 return 'Есть';
             };
             
-            // Для квартиры
+                       // Для квартиры
             if (property.property_type === 'apartment') {
                 characteristics = `
                     <div class="characteristics-grid">
-                        ${property.rooms ? `<div class="characteristic-item"><span class="characteristic-label">Количество комнат:</span> <span class="characteristic-value">${this.getRoomsText(property.rooms)}</span></div>` : ''}
+                        ${property.rooms ? `<div class="characteristic-item"><span class="characteristic-label">Количество комнат:</span> <span class="characteristic-value">${property.rooms === 'studio' ? 'Студия' : property.rooms}</span></div>` : ''}
                         ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Общая площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
                         ${property.kitchen_area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь кухни:</span> <span class="characteristic-value">${property.kitchen_area} м²</span></div>` : ''}
-                        ${property.floor ? `<div class="characteristic-item"><span class="characteristic-label">Этаж:</span> <span class="characteristic-value">${this.getFloorDisplayText(property.floor, property.total_floors)}</span></div>` : ''}
+                        ${property.floor ? `<div class="characteristic-item"><span class="characteristic-label">Этаж:</span> <span class="characteristic-value">${property.floor} ${property.total_floors ? 'из ' + property.total_floors : ''}</span></div>` : ''}
                         ${property.ceiling_height ? `<div class="characteristic-item"><span class="characteristic-label">Высота потолков:</span> <span class="characteristic-value">${property.ceiling_height} м</span></div>` : ''}
                         ${property.year_built ? `<div class="characteristic-item"><span class="characteristic-label">Год постройки:</span> <span class="characteristic-value">${property.year_built}</span></div>` : ''}
                         ${property.wall_material ? `<div class="characteristic-item"><span class="characteristic-label">Материал стен:</span> <span class="characteristic-value">${this.getWallMaterialText(property.wall_material)}</span></div>` : ''}
@@ -1848,7 +1850,6 @@ showCadastralModal(serviceType) {
                     </div>
                 `;
             }
-
             // Блок с координатами в правой колонке (если есть)
             let coordinatesHtml = '';
             if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
@@ -2056,7 +2057,7 @@ showCadastralModal(serviceType) {
                             ${phoneHtml}
                         </div>
 
-                        <div class="property-detail-right">
+                                                <div class="property-detail-right">
                             <div class="price-card">
                                 <div class="price-label">Цена</div>
                                 <div class="price-current">${this.formatPrice(displayPrice)} ₽</div>
@@ -2083,11 +2084,15 @@ showCadastralModal(serviceType) {
                             </div>
 
                             ${cadastralHtml}
+
+                            <!-- ВОТ ОНА, КНОПКА ПОДЕЛИТЬСЯ -->
+                            <button class="btn-modal-secondary" onclick="mainApp.shareProperty()" style="width: 100%; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border-radius: 8px; background: white; border: 2px solid #e2e8f0; cursor: pointer; font-weight: 600; color: #4a5568; transition: all 0.3s ease;">
+                                <i class="fas fa-share-alt"></i> Поделиться
+                            </button>
+
                             ${editButton}
                         </div>
-                    </div>
-                </div>
-            `;
+                        `;
 
              document.getElementById('app-content').innerHTML = html;
             
