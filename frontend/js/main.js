@@ -2282,8 +2282,7 @@ updatePhotoCounter() {
                                 <div class="price-range">
                                     <input type="number" class="filter-input" id="searchAreaMin" placeholder="от" step="0.01">
                                     <span class="range-separator">—</span>
-                                    <input type="number" class="filter-input" id="searchAreaMax" placeholder="до" step="0.01">
-                                </div>
+                                    <input type="number" id="searchAreaFrom" class="search-filter-input" placeholder="до" autocomplete="off">
                             </div>
                             
                             <div class="filter-group">

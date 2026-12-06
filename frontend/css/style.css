@@ -6669,6 +6669,30 @@
         overflow: visible; /* Разрешаем картинке выходить за края, если нужно */
     }
     
-   
+   .characteristic-item {
+    display: flex;
+    justify-content: space-between; /* Текст слева, значение справа */
+    align-items: center;
+    padding: 18px 25px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    gap: 15px; /* Чтобы текст не прилипал, если экран узкий */
+}
+
+.characteristic-label {
+    font-weight: 600;
+    color: #4a5568;
+    font-size: 18px;
+    white-space: nowrap; /* Запрещаем переносить слова "Количество комнат" */
+}
+
+.characteristic-value {
+    font-weight: 600;
+    color: #1a202c;
+    font-size: 18px;
+    text-align: right;
+    white-space: nowrap; /* Запрещаем переносить "1 комната" */
+}
 
   
