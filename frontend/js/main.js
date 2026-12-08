@@ -555,7 +555,7 @@ init() {
 // Удаляем старые методы шаринга (они больше не нужны)
 // shareViaWhatsApp, shareViaTelegram, shareViaViber, copyShareLink - можно удалить
     loadMainPage() {
-    
+        window.scrollTo(0, 0);
     // Очищаем мобильный поиск
     const mobileSearchInput = document.getElementById('mobileSearchInput');
     if (mobileSearchInput) mobileSearchInput.value = '';
@@ -2001,7 +2001,9 @@ showCadastralModal(serviceType) {
             alert('Ошибка загрузки объявления');
         }
     },
- 
+  openOfficeOnMap() {
+        window.open('https://yandex.ru/maps/?text=г. Елец, ул. Коммунаров, 111', '_blank');
+    },
 initPhotoSwipe() {
     // Только для мобильных устройств
     if (window.innerWidth > 768) return;
@@ -2126,6 +2128,7 @@ updatePhotoCounter() {
     },
 
     loadSearchPage() {
+        window.scrollTo(0, 0);
         const html = `
             <div class="search-page-full">
                 <div class="search-filters-full">

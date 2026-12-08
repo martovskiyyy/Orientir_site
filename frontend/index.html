@@ -101,54 +101,51 @@
     <div id="app-content" class="main-content"></div>
 
     
-    <footer class="footer" id="footer">
-    <div class="footer-content">
-        <div class="footer-section">
-            <h3><img src="/uplouds/logo.png" alt="ОРИЕНТИР" style="width: 30px; height: 30px;"> ОРИЕНТИР</h3>
-            <p>Кадастровые услуги и продажа недвижимости в Ельце и Липецкой области</p>
-            <div style="margin-top: 20px; display: flex; gap: 15px;"></div>
+        <footer class="footer" id="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <!-- Делаем логотип в стиле шапки (плотнее, крупнее) -->
+                <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 15px;">
+                    <img src="/uplouds/logo.png" alt="ОРИЕНТИР" style="width: 35px; height: 35px; object-fit: contain;">
+                    <span style="font-size: 26px; font-weight: 800; color: white; letter-spacing: 0.5px; line-height: 1;">ОРИЕНТИР</span>
+                </div>
+                <p style="color: #a0aec0; font-size: 14px; line-height: 1.6;">Кадастровые услуги и продажа недвижимости в Ельце и Липецкой области</p>
+            </div>
+            
+            <div class="footer-section">
+                <h3 style="color: white; margin-bottom: 20px;">Контакты</h3>
+                <ul class="footer-links" style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-phone" style="color: #a0aec0;"></i>
+                        <span class="footer-phone" onclick="mainApp.copyPhone('+79006003060')" style="cursor: pointer; color: #a0aec0; transition: color 0.3s ease;">
+                            +7 900-600-30-60
+                        </span>
+                    </li>
+                    <li style="margin-bottom: 12px; display: flex; align-items: flex-start; gap: 10px;">
+                        <i class="fas fa-map-marker-alt" style="color: #a0aec0; margin-top: 4px;"></i>
+                        <!-- Текст изменен, вызывается функция openOfficeOnMap -->
+                        <span onclick="mainApp.openOfficeOnMap()" style="cursor: pointer; color: #a0aec0; transition: color 0.3s ease;">
+                            г. Елец, ул. Коммунаров, 111, этаж 1
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="footer-section">
+                <h3 style="color: white; margin-bottom: 20px;">Быстрые ссылки</h3>
+                <ul class="footer-links" style="list-style: none; padding: 0;">
+                    <!-- Используем функции перехода, чтобы работало -->
+                    <li style="margin-bottom: 12px;"><a href="javascript:void(0);" onclick="mainApp.loadMainPage()" style="color: #a0aec0; text-decoration: none;">Главная</a></li>
+                    <li style="margin-bottom: 12px;"><a href="javascript:void(0);" onclick="mainApp.loadSearchPage()" style="color: #a0aec0; text-decoration: none;">Поиск недвижимости</a></li>
+                    <li style="margin-bottom: 12px;"><a href="javascript:void(0);" onclick="mainApp.loadServicesPage()" style="color: #a0aec0; text-decoration: none;">Кадастровые услуги</a></li>
+                    <li style="margin-bottom: 12px;"><a href="javascript:void(0);" onclick="mainApp.loadContactsPage()" style="color: #a0aec0; text-decoration: none;">Контакты</a></li>
+                </ul>
+            </div>
         </div>
-        
-        <div class="footer-section">
-            <h3>Контакты</h3>
-            <ul class="footer-links">
-                <!-- ТЕЛЕФОН - копирование при клике -->
-                <li>
-                    <i class="fas fa-phone"></i>
-                    <span class="footer-phone" onclick="mainApp.copyPhone('+79006003060')" style="cursor: pointer; color: #a0aec0; transition: color 0.3s ease;">
-                        +7 900-600-30-60
-                    </span>
-                    
-                </li>
-                
-               <!-- ПОЧТА - открывает почтовый клиент -->
-<li>
-    
-                
-                <!-- АДРЕС - открывает Яндекс.Карты -->
-                <li>
-                    <i class="fas fa-map-marker-alt"></i>
-                    <span onclick="mainApp.openOfficeOnMap()" style="cursor: pointer; color: #a0aec0; transition: color 0.3s ease;">
-                        г. Елец, ул. Коммунаров 111, этаж 2
-                    </span>
-                </li>
-            </ul>
+        <div class="copyright" style="border-top: 1px solid #2d3748; margin-top: 30px; padding-top: 20px; text-align: center; color: #718096; font-size: 14px;">
+            <p>© 2026 ОРИЕНТИР - Кадастровые услуги и Недвижимость. Все права защищены.</p>
         </div>
-        
-        <div class="footer-section">
-            <h3>Быстрые ссылки</h3>
-            <ul class="footer-links">
-                <li><a href="#" id="footerMain">Главная</a></li>
-                <li><a href="#" id="footerSearch">Поиск недвижимости</a></li>
-                <li><a href="#" id="footerServices">Кадастровые услуги</a></li>
-                <li><a href="#" id="footerContacts">Контакты</a></li>
-            </ul>
-        </div>
-    </div>
-    <div class="copyright">
-        <p>© 2026 ОРИЕНТИР - Кадастровые услуги и Недвижимость. Все права защищены.</p>
-    </div>
-</footer>
+    </footer>
 <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ВХОДА -->
 <div class="modal" id="authModal">
     <div class="modal-content">
