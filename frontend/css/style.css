@@ -6791,3 +6791,18 @@
         width: 100%; /* На всю ширину правой колонки */
     }
 }
+    @media (max-width: 768px) {
+        .nav-logo {
+            gap: 0px; /* Убираем стандартный отступ */
+        }
+
+        .logo-avatar {
+            width: 40px; 
+            height: 40px;
+        }
+        
+        .logo-title {
+            font-size: 26px;
+            margin-left: -5px; /* Сдвигаем текст влево, чтобы убрать пробел */
+        }
+    }
