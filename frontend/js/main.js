@@ -1723,7 +1723,7 @@ showCadastralModal(serviceType) {
         }
     },
 
-    async showPropertyDetail(propertyId) {
+      async showPropertyDetail(propertyId) {
         // Сохраняем ID для кнопки "Поделиться"
         this.currentPropertyId = propertyId;
         
@@ -1743,16 +1743,50 @@ showCadastralModal(serviceType) {
                 return;
             }
 
+            // --- ОБНОВЛЯЕМ МЕТА-ТЕГИ ДЛЯ СОЦСЕТЕЙ (Чтобы в Телеграме была фотка дома) ---
+            const displayPrice = property.discount_price || property.price;
+            const ogImage = property.photos && property.photos.length > 0 
+                ? property.photos[0] 
+                : 'https://orientir48.ru/uplouds/logo.png';
+            
+            // Обновляем картинку превью
+            let ogImageTag = document.querySelector('meta[property="og:image"]');
+            if (!ogImageTag) {
+                ogImageTag = document.createElement('meta');
+                ogImageTag.setAttribute('property', 'og:image');
+                document.head.appendChild(ogImageTag);
+            }
+            ogImageTag.setAttribute('content', ogImage);
+
+            // Обновляем заголовок и описание
+            document.title = `${property.address} - ${this.formatPrice(displayPrice)} ₽ | ОРИЕНТИР`;
+            
+            let ogTitleTag = document.querySelector('meta[property="og:title"]');
+            if (!ogTitleTag) {
+                ogTitleTag = document.createElement('meta');
+                ogTitleTag.setAttribute('property', 'og:title');
+                document.head.appendChild(ogTitleTag);
+            }
+            ogTitleTag.setAttribute('content', document.title);
+
+            let ogDescTag = document.querySelector('meta[property="og:description"]');
+            if (!ogDescTag) {
+                ogDescTag = document.createElement('meta');
+                ogDescTag.setAttribute('property', 'og:description');
+                document.head.appendChild(ogDescTag);
+            }
+            ogDescTag.setAttribute('content', property.description ? property.description.substring(0, 100) + '...' : 'Объявление на ОРИЕНТИР');
+            // --- КОНЕЦ ОБНОВЛЕНИЯ МЕТА-ТЕГОВ ---
+
             const isOwner = this.currentUser && 
                 (this.currentUser.id === property.realtor_id || this.currentUser.role === 'admin');
             
-            const displayPrice = property.discount_price || property.price;
             const hasDiscount = property.discount_price && property.discount_price < property.price;
             
             // --- Характеристики ---
             let characteristics = '';
             
-            const getRoomsDisplayText = (rooms) => { /* ... оставляем твои функции ... */ return rooms; };
+            const getRoomsDisplayText = (rooms) => { return rooms; };
             const getFloorDisplayText = (floor, total) => total ? `${floor} из ${total}` : `${floor}`;
             const getWindowMaterialText = (m) => m === 'plastic' ? 'Пластиковые' : m === 'wood' ? 'Деревянные' : m;
             const getElevatorText = (e) => e && e.length ? 'Есть' : '';
@@ -1804,12 +1838,6 @@ showCadastralModal(serviceType) {
                 characteristics = `<div class="characteristics-grid">
                         ${property.area ? `<div class="characteristic-item"><span class="characteristic-label">Площадь:</span> <span class="characteristic-value">${property.area} м²</span></div>` : ''}
                     </div>`;
-            }
-
-            // --- Блок с координатами ---
-            let coordinatesHtml = '';
-            if (property.coordinates && property.coordinates.latitude && property.coordinates.longitude) {
-                coordinatesHtml = `... (твой старый код координат) ...`;
             }
 
             // --- Слайдер фото ---
@@ -1942,8 +1970,8 @@ showCadastralModal(serviceType) {
 
                             ${cadastralHtml}
 
-                            <!-- Кнопка ПОДЕЛИТЬСЯ (оранжевая, как редактировать) -->
-                            <button onclick="mainApp.shareProperty()" style="width: 100%; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 12px; background: #ff9800; color: white; border: none; cursor: pointer; font-weight: 600; font-size: 16px; transition: all 0.3s ease;">
+                            <!-- Кнопка ПОДЕЛИТЬСЯ -->
+                            <button class="edit-property-btn" onclick="mainApp.shareProperty()" style="margin-bottom: 15px;">
                                 <i class="fas fa-share-alt"></i> Поделиться
                             </button>
 
