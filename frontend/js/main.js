@@ -2127,123 +2127,111 @@ updatePhotoCounter() {
         }
     },
 
-    loadSearchPage() {
-        window.scrollTo(0, 0);
-        const html = `
-            <div class="search-page-full">
-                <div class="search-filters-full">
-                    <div class="filters-container">
-                        <h2 class="filters-title">
-                            <i class="fas fa-sliders-h"></i> 
-                            Поиск недвижимости
-                        </h2>
-                        
-                        <div class="filters-grid">
-                            <div class="filter-group">
-                                <label class="filter-label">
-                                    <i class="fas fa-building"></i> Тип недвижимости
-                                </label>
-                                <select class="filter-select" id="searchType">
-                                    <option value="all">Все типы</option>
-                                    <option value="apartment">Квартиры</option>
-                                    <option value="house">Дома</option>
-                                    <option value="land">Земельные участки</option>
-                                    <option value="ons">ОНС</option>
-                                    <option value="dacha">Дача</option>
-                                    <option value="garage">Гараж</option>
-                                </select>
-                            </div>
-                            
-                            <div class="filter-group">
-                                <label class="filter-label">
-                                    <i class="fas fa-tag"></i> Цена, ₽
-                                </label>
-                                <div class="price-range">
-                                    <input type="text" class="filter-input" id="searchPriceMin" placeholder="от" oninput="mainApp.formatPriceInput(this)">
-                                    <span class="range-separator">—</span>
-                                    <input type="text" class="filter-input" id="searchPriceMax" placeholder="до" oninput="mainApp.formatPriceInput(this)">
-                                </div>
-                            </div>
-                            
-                            <div class="filter-group">
-                                <label class="filter-label">
-                                    <i class="fas fa-expand-arrows-alt"></i> Площадь, м²
-                                </label>
-                                <div class="price-range">
-                                    <input type="number" class="filter-input" id="searchAreaMin" placeholder="от" step="0.01">
-                                    <span class="range-separator">—</span>
-                                    <input type="number" id="searchAreaFrom" class="search-filter-input" placeholder="до" autocomplete="off">
-                            </div>
-                            
-                            <div class="filter-group">
-                                <label class="filter-label">
-                                    <i class="fas fa-arrows-alt"></i> Комнат
-                                </label>
-                                <select class="filter-select" id="searchRooms">
-                                    <option value="all">Любые</option>
-                                    <option value="studio">Студия</option>
-                                    <option value="1">1 комната</option>
-                                    <option value="2">2 комнаты</option>
-                                    <option value="3">3 комнаты</option>
-                                    <option value="4">4+ комнаты</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="filters-actions">
-                            <button class="filter-btn filter-btn-primary" onclick="mainApp.applySearchFilters()">
-                                <i class="fas fa-search"></i> Найти
-                            </button>
-                            <button class="filter-btn filter-btn-secondary" onclick="mainApp.resetSearchFilters()">
-                                <i class="fas fa-redo"></i> Сбросить
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="search-results-full">
-                    <div class="results-header">
-                        <div class="results-count" id="searchResultsCount">Загрузка объявлений...</div>
-                        <div class="results-sort">
-                            <span>Сортировать:</span>
-                            <select id="searchSort" onchange="mainApp.sortSearchResults()">
-                                <option value="newest">Сначала новые</option>
-                                <option value="price_asc">Цена (по возрастанию)</option>
-                                <option value="price_desc">Цена (по убыванию)</option>
-                                <option value="area_desc">Площадь (по убыванию)</option>
-                            </select>
-                        </div>
+        loadSearchPage() {
+        window.scrollTo(0, 0); // Скролл вверх при переходе
+
+        const content = document.getElementById('app-content');
+        if (!content) return;
+
+        content.innerHTML = `
+            <div class="search-page">
+                <div class="search-filters-container">
+                    <div class="search-filters-title">
+                        <i class="fas fa-sliders-h"></i> Поиск недвижимости
                     </div>
                     
-                    <div class="properties-grid-full" id="searchResults">
-                        <div style="text-align: center; padding: 60px;">
-                            <i class="fas fa-spinner fa-spin fa-3x"></i>
-                            <p style="margin-top: 20px;">Загрузка объявлений...</p>
+                    <div style="display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap;">
+                        
+                        <!-- ЛЕВАЯ ЧАСТЬ: ПОЛЯ ВВОДА -->
+                        <div style="flex: 1; min-width: 300px;">
+                            <div class="search-filters-grid" style="margin-bottom: 0;">
+                                
+                                <!-- Тип недвижимости -->
+                                <div class="search-filter-item">
+                                    <label class="search-filter-label"><i class="fas fa-building"></i> Тип недвижимости</label>
+                                    <select class="search-filter-select" id="searchType">
+                                        <option value="all">Все типы</option>
+                                        <option value="apartment">Квартира</option>
+                                        <option value="house">Дом</option>
+                                        <option value="land">Земельный участок</option>
+                                        <option value="dacha">Дача</option>
+                                        <option value="garage">Гараж</option>
+                                        <option value="ons">ОНС</option>
+                                    </select>
+                                </div>
+
+                                <!-- Цена -->
+                                <div class="search-filter-item">
+                                    <label class="search-filter-label"><i class="fas fa-tag"></i> Цена, ₽</label>
+                                    <div class="search-filter-range">
+                                        <input type="text" class="search-filter-input" id="priceMin" placeholder="от" autocomplete="off" inputmode="numeric">
+                                        <input type="text" class="search-filter-input" id="priceMax" placeholder="до" autocomplete="off" inputmode="numeric">
+                                    </div>
+                                </div>
+
+                                <!-- Площадь -->
+                                <div class="search-filter-item">
+                                    <label class="search-filter-label"><i class="fas fa-vector-square"></i> Площадь, м²</label>
+                                    <div class="search-filter-range">
+                                        <input type="text" class="search-filter-input" id="areaMin" placeholder="от" autocomplete="off" inputmode="numeric">
+                                        <input type="text" class="search-filter-input" id="areaMax" placeholder="до" autocomplete="off" inputmode="numeric">
+                                    </div>
+                                </div>
+
+                                <!-- Комнат -->
+                                <div class="search-filter-item">
+                                    <label class="search-filter-label"><i class="fas fa-door-open"></i> Комнат</label>
+                                    <select class="search-filter-select" id="searchRooms">
+                                        <option value="all">Любые</option>
+                                        <option value="studio">Студия</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5">5 и более</option>
+                                    </select>
+                                </div>
+
+                            </div>
                         </div>
+
+                        <!-- ПРАВАЯ ЧАСТЬ: КНОПКИ -->
+                        <div style="width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 15px; padding-top: 28px;">
+                            <button class="search-filter-btn search-filter-btn-primary" onclick="mainApp.applySearchFilters()" style="width: 100%; padding: 16px;">
+                                <i class="fas fa-search"></i> НАЙТИ
+                            </button>
+                            <button class="search-filter-btn search-filter-btn-secondary" onclick="mainApp.resetSearchFilters()" style="width: 100%; padding: 16px;">
+                                <i class="fas fa-undo"></i> СБРОСИТЬ
+                            </button>
+                        </div>
+
                     </div>
                 </div>
-                
-                <button class="back-button-full" onclick="mainApp.loadMainPage()">
-                    <i class="fas fa-arrow-left"></i> На главную
-                </button>
+
+                <!-- СТАТИСТИКА И СОРТИРОВКА -->
+                <div class="search-stats" style="margin-top: 20px;">
+                    <div class="search-stats-count" id="searchResultsCount">Найдено: 0</div>
+                    <div class="search-stats-sort">
+                        <label>Сортировать:</label>
+                        <select id="searchSort" onchange="mainApp.applySearchFilters()">
+                            <option value="new">Сначала новые</option>
+                            <option value="cheap">Сначала дешевле</option>
+                            <option value="expensive">Сначала дороже</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- СЕТКА РЕЗУЛЬТАТОВ -->
+                <div class="search-results-grid" id="searchResultsGrid">
+                    <div style="text-align: center; padding: 40px; grid-column: 1 / -1; font-size: 18px; color: #4a5568;">
+                        Загрузка объявлений...
+                    </div>
+                </div>
             </div>
         `;
-        
-        document.getElementById('app-content').innerHTML = html;
-        this.initPhotoSwipe();
-        this.loadAllPropertiesForSearch();
-        
-        setTimeout(() => {
-            const inputs = ['searchPriceMin', 'searchPriceMax', 'searchAreaMin', 'searchAreaMax'];
-            inputs.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('keypress', (e) => {
-                        if (e.key === 'Enter') this.applySearchFilters();
-                    });
-                }
-            });
-        }, 100);
+
+        // Сразу загружаем все объявления
+        this.applySearchFilters();
     },
 
     async displaySearchResults(properties) {

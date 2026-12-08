@@ -6756,3 +6756,38 @@
         gap: 8px;
     }
 }
+.search-filter-buttons {
+    display: flex;
+    gap: 15px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px dashed #e2e8f0;
+    justify-content: flex-start; /* Прижимаем кнопки влево */
+    align-items: center;
+}
+
+.search-filter-btn {
+    flex: 0 0 auto; /* Убираем растягивание */
+    min-width: 160px; /* Фиксированная аккуратная ширина */
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: none;
+}
+
+/* Если кнопки находятся внутри правой колонки */
+@media (min-width: 1024px) {
+    .search-filter-buttons {
+        flex-direction: column; /* Ставим кнопки друг под другом, как было */
+    }
+    .search-filter-btn {
+        width: 100%; /* На всю ширину правой колонки */
+    }
+}
